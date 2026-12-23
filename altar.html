@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="四象祭坛">
+<meta name="theme-color" content="#17130f">
+<meta name="theme-color" content="#17130f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="四象祭坛">
+<meta name="description" content="贤者贡品 · 四象祭坛自动驾驶求解器，遍历 256 种组合用 Minimax 最坏 3 轮锁定答案。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<title>贤者贡品 · 四象祭坛｜自动驾驶求解器</title>
+<style>
+  :root {
+    --bg: #17130f;
+    --bg-tile: #1d1712;
+    --panel: #31261c;
+    --panel-hi: #3d3023;
+    --panel-in: #221a13;
+    --edge: #0c0907;
+    --line: #7a6038;
+    --gold: #e6b84c;
+    --gold-d: #a87624;
+    --text: #f2e3c2;
+    --muted: #b9a482;
+    --green: #4ca864;
+    --green-d: #2b6b3e;
+    --amber: #e09135;
+    --amber-d: #965617;
+    --red: #d05242;
+    --red-d: #8b2e23;
+    --shadow: 0 4px 0 var(--edge);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
+  body {
+    background-color: var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 2px, transparent 2px 16px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 2px, transparent 2px 16px),
+      radial-gradient(circle at 50% 0%, #2b2118 0%, #17130f 70%);
+    display: flex; justify-content: center; align-items: flex-start;
+    font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif;
+    color: var(--text);
+    padding: max(8px, env(safe-area-inset-top)) 8px max(20px, env(safe-area-inset-bottom));
+    touch-action: manipulation;
+    -webkit-font-smoothing: none;
+  }
+  .app {
+    width: 100%; max-width: 430px;
+    background: var(--panel);
+    border: 3px solid var(--edge);
+    box-shadow: 0 0 0 2px var(--gold-d), 0 8px 0 var(--edge), 0 18px 30px rgba(0,0,0,.55);
+    padding: 12px 11px 16px;
+    position: relative;
+  }
+  /* 像素风四角铆钉 */
+  .app::before, .app::after {
+    content: ''; position: absolute; width: 6px; height: 6px;
+    background: var(--gold); box-shadow: 0 0 0 2px var(--edge);
+  }
+  .app::before { top: 5px; left: 5px; }
+  .app::after { top: 5px; right: 5px; }
+
+  .title {
+    text-align: center; font-size: clamp(1.1rem, 4.6vw, 1.35rem);
+    font-weight: 900; letter-spacing: .1rem; color: var(--gold);
+    text-shadow: 2px 2px 0 var(--edge), -1px -1px 0 var(--edge);
+    line-height: 1.3;
+  }
+  .subtitle {
+    text-align: center; font-size: .7rem; color: var(--muted);
+    margin-top: 4px; letter-spacing: .08rem;
+  }
+  .ornament {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    margin: 10px 0;
+  }
+  .ornament i { display: block; height: 3px; flex: 1; background: var(--line); box-shadow: 0 2px 0 var(--edge); }
+  .ornament b { width: 8px; height: 8px; background: var(--gold); box-shadow: 0 0 0 2px var(--edge); transform: rotate(45deg); }
+
+  .hud {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--panel-in); border: 2px solid var(--edge);
+    box-shadow: inset 0 2px 0 rgba(0,0,0,.5), 0 2px 0 var(--line);
+    padding: 7px 9px; font-size: .82rem; font-weight: 700;
+  }
+  .hud b { color: var(--gold); font-size: .95rem; }
+  .hud .hp { color: var(--muted); font-size: .7rem; font-weight: 400; display: block; }
+  .mini-btn {
+    border: 2px solid var(--edge); background: var(--red-d); color: #ffe9df;
+    font-family: inherit; font-size: .72rem; font-weight: 700;
+    padding: 6px 9px; cursor: pointer; box-shadow: 0 3px 0 var(--edge);
+    white-space: nowrap;
+  }
+  .mini-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+
+  .label {
+    text-align: center; font-weight: 900; font-size: .92rem;
+    color: var(--gold); letter-spacing: .1rem;
+    text-shadow: 2px 2px 0 var(--edge);
+  }
+  .tip { text-align: center; font-size: .7rem; color: var(--muted); margin-top: 3px; }
+
+  .guess-row { display: flex; gap: 6px; justify-content: center; margin: 14px 0 2px; }
+  .slot {
+    flex: 1; max-width: 86px; aspect-ratio: 1 / 1.12;
+    background: var(--panel-in);
+    border: 2px solid var(--line);
+    box-shadow: inset 0 3px 0 rgba(0,0,0,.55), inset 0 -2px 0 rgba(255,255,255,.06), 0 3px 0 var(--edge);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; padding: 4px 2px 3px;
+  }
+  .slot .idx {
+    position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+    background: var(--gold-d); color: #1c140c; border: 2px solid var(--edge);
+    font-size: .62rem; font-weight: 900; width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .trib { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .slot .trib { width: clamp(42px, 14vw, 58px); height: clamp(42px, 14vw, 58px); object-fit: contain; }
+  .slot .name { font-size: .64rem; font-weight: 700; color: var(--text); margin-top: 2px; white-space: nowrap; }
+  .slot .key { font-size: .6rem; color: var(--muted); line-height: 1; }
+
+  .sep {
+    border: 0; height: 3px; margin: 14px 0 12px;
+    background: repeating-linear-gradient(90deg, var(--line) 0 8px, transparent 8px 14px);
+  }
+  .input-title { text-align: center; font-weight: 900; font-size: .88rem; color: var(--text); letter-spacing: .06rem; }
+  .input-sub { text-align: center; font-size: .68rem; color: var(--muted); margin-top: 2px; }
+
+  .type-row {
+    display: grid; grid-template-columns: 88px 1fr; align-items: center; gap: 6px;
+    background: var(--panel-in); border: 2px solid var(--edge);
+    box-shadow: inset 0 2px 0 rgba(0,0,0,.45);
+    padding: 7px 7px; margin-top: 7px;
+    border-left-width: 6px;
+  }
+  .type-row[data-type="bulls"] { border-left-color: var(--green); }
+  .type-row[data-type="cows"]  { border-left-color: var(--amber); }
+  .type-row[data-type="wrong"] { border-left-color: var(--red); }
+  .type-info .tname { font-weight: 900; font-size: .86rem; }
+  .type-info .tnote { font-size: .62rem; color: var(--muted); display: block; margin-top: 2px; }
+  .num-group { display: flex; gap: 4px; justify-content: flex-end; }
+  .num-btn {
+    width: 38px; height: 38px; flex: 1; max-width: 44px;
+    background: var(--panel-hi); color: var(--muted);
+    border: 2px solid var(--edge); box-shadow: 0 2px 0 var(--edge), inset 0 1px 0 rgba(255,255,255,.1);
+    font-family: inherit; font-size: .95rem; font-weight: 900; cursor: pointer;
+  }
+  .num-btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--edge); }
+  .num-btn:disabled { opacity: .45; cursor: default; }
+  .type-row[data-type="bulls"] .num-btn.on { background: var(--green); color: #fff; box-shadow: 0 2px 0 var(--green-d), inset 0 2px 0 rgba(255,255,255,.25); }
+  .type-row[data-type="cows"]  .num-btn.on { background: var(--amber); color: #fff; box-shadow: 0 2px 0 var(--amber-d), inset 0 2px 0 rgba(255,255,255,.25); }
+  .type-row[data-type="wrong"] .num-btn.on { background: var(--red); color: #fff; box-shadow: 0 2px 0 var(--red-d), inset 0 2px 0 rgba(255,255,255,.25); }
+
+  .sum { text-align: center; font-size: .78rem; color: var(--muted); margin: 10px 0; font-weight: 700; }
+  .sum b { font-size: 1rem; }
+  .sum.ok b { color: var(--green); }
+  .sum.bad b { color: var(--red); }
+
+  .actions { display: flex; gap: 8px; }
+  .btn {
+    flex: 1; padding: 11px 4px; border: 2px solid var(--edge);
+    background: var(--gold); color: #241809;
+    font-family: inherit; font-size: .9rem; font-weight: 900; letter-spacing: .06rem;
+    cursor: pointer; box-shadow: 0 4px 0 var(--gold-d), 0 6px 0 var(--edge), inset 0 2px 0 rgba(255,255,255,.35);
+  }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--gold-d), 0 3px 0 var(--edge); }
+  .btn:disabled { opacity: .42; cursor: default; }
+  .btn.alt {
+    background: var(--panel-hi); color: var(--text);
+    box-shadow: 0 4px 0 var(--edge), inset 0 2px 0 rgba(255,255,255,.12);
+  }
+  .btn.alt:active:not(:disabled) { box-shadow: 0 1px 0 var(--edge); }
+
+  .result { margin-top: 12px; text-align: center; }
+  .result:empty { display: none; }
+  .result.win {
+    background: #1d2b20; border: 2px solid var(--green);
+    box-shadow: 0 0 0 2px var(--edge), inset 0 2px 0 rgba(255,255,255,.08);
+    padding: 10px; color: #bff2cb; font-weight: 900; font-size: .9rem;
+  }
+  .result.warn {
+    background: #331d18; border: 2px solid var(--red);
+    box-shadow: 0 0 0 2px var(--edge);
+    padding: 10px; color: #ffc7ba; font-size: .82rem;
+  }
+  .result .final-icons { display: flex; gap: 8px; justify-content: center; margin: 10px 0 6px; }
+  .result .final-icons img {
+    width: 56px; height: 56px; object-fit: contain;
+    background: var(--panel-in); border: 2px solid var(--gold);
+    box-shadow: 0 0 0 2px var(--edge);
+  }
+  .result .final-names { font-size: .74rem; color: var(--text); font-weight: 700; }
+
+  .history { margin-top: 16px; }
+  .history-title { font-weight: 900; font-size: .85rem; color: var(--gold); letter-spacing: .08rem; margin-bottom: 6px; }
+  .history-empty { font-size: .74rem; color: var(--muted); padding: 6px 0; }
+  .history-item {
+    background: var(--panel-in); border: 2px solid var(--edge);
+    border-left: 4px solid var(--line);
+    padding: 7px 8px; margin-bottom: 6px; font-size: .76rem;
+  }
+  .history-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .history-round { font-weight: 900; color: var(--gold); }
+  .history-icons { display: flex; gap: 2px; }
+  .history-icons .trib { width: 26px; height: 26px; }
+  .history-hints { margin-top: 3px; color: var(--muted); }
+  .history-hints b { color: var(--text); }
+  .history-left { margin-top: 2px; font-size: .68rem; color: #8f7d5f; }
+
+  .help {
+    margin-top: 12px; padding-top: 10px;
+    border-top: 3px dashed var(--line);
+    font-size: .7rem; color: var(--muted); line-height: 1.65;
+  }
+  .help b { color: var(--gold); }
+
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 auto 10px; width:100%; max-width:430px; }
+  .nav-btn {
+    display:inline-flex; align-items:center; gap:6px; padding:7px 11px;
+    border:2px solid var(--edge); background:var(--panel-hi); color:var(--text);
+    font-family:inherit; font-size:.76rem; font-weight:700; text-decoration:none;
+    box-shadow:0 3px 0 var(--edge); cursor:pointer;
+  }
+  .nav-btn:active { transform:translateY(2px); box-shadow:0 1px 0 var(--edge); }
+  .nav-btn svg { width:15px; height:15px; }
+  .nav-right { display:flex; gap:6px; }
+  .toast {
+    position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translate(-50%,20px);
+    background:#f2e3c2; color:#1c140c; padding:10px 16px; border:2px solid var(--edge);
+    font-size:.8rem; font-weight:700; box-shadow:0 8px 20px rgba(0,0,0,.5);
+    opacity:0; pointer-events:none; transition:opacity .2s,transform .2s; z-index:99; max-width:90vw; text-align:center;
+  }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width: 350px) {
+    .app { padding: 10px 8px 14px; }
+    .type-row { grid-template-columns: 78px 1fr; }
+    .num-btn { width: 34px; height: 36px; }
+    .type-info .tnote { font-size: .58rem; }
+  }
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="页面导航">
+  <a class="nav-btn" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    返回首页
+  </a>
+  <div class="nav-right">
+    <button type="button" class="nav-btn" data-share>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M8.6 10.5l6.8-4"/></svg>
+      分享
+    </button>
+  </div>
+</nav>
+<div class="app">
+  <div class="title">🗿 贤者贡品 · 四象祭坛 🗿</div>
+  <div class="subtitle">网页自动驾驶 · 最坏 3 轮锁定答案</div>
+  <div class="ornament"><i></i><b></b><i></i></div>
+
+  <div class="hud">
+    <div>
+      <span>第 <b id="round">1</b> 轮 · 剩余候选 <b id="left">256</b> 种</span>
+      <span class="hp">按顺序摆给四位贤者，再填回答</span>
+    </div>
+    <button type="button" class="mini-btn" id="resetBtn">重开</button>
+  </div>
+
+  <div class="ornament"><i></i><b></b><i></i></div>
+
+  <div class="label">本轮推荐摆放</div>
+  <div class="tip">1 → 2 → 3 → 4 依次摆给四位贤者</div>
+  <div class="guess-row" id="guessRow"></div>
+
+  <hr class="sep">
+
+  <div class="input-title">填写贤者的回答</div>
+  <div class="input-sub">三类数量相加必须等于 4</div>
+
+  <div class="type-row" data-type="bulls">
+    <div class="type-info"><span class="tname">满意</span><span class="tnote">材料对 · 位置对</span></div>
+    <div class="num-group" data-for="bulls"></div>
+  </div>
+  <div class="type-row" data-type="cows">
+    <div class="type-info"><span class="tname">不满意</span><span class="tnote">材料对 · 位置错</span></div>
+    <div class="num-group" data-for="cows"></div>
+  </div>
+  <div class="type-row" data-type="wrong">
+    <div class="type-info"><span class="tname">认不出</span><span class="tnote">材料不对</span></div>
+    <div class="num-group" data-for="wrong"></div>
+  </div>
+
+  <div class="sum" id="pickSum">本轮合计 <b>0</b> / 4</div>
+
+  <div class="actions">
+    <button type="button" class="btn" id="confirmBtn" disabled>确定输入</button>
+    <button type="button" class="btn alt" id="undoBtn" disabled>撤销上一轮</button>
+  </div>
+
+  <div class="result" id="result"></div>
+
+  <div class="history">
+    <div class="history-title">推理记录</div>
+    <div id="historyList"></div>
+  </div>
+
+  <div class="help">
+    <b>玩法：</b>四件贡品按正确顺序摆给四位贤者，贡品可重复。每轮提交后贤者报出「满意 / 不满意 / 认不出」的数量。<br>
+    <b>算法：</b>遍历 4⁴ = 256 种组合，每轮用 Minimax 选最坏情况下剩余候选最少的摆放，与源站「自动驾驶」一致，最坏 3 轮锁定答案。<br>
+    <b>进度：</b>自动保存在本机浏览器，刷新不丢失；首次打开后可离线使用；回答填错可点「撤销上一轮」。
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ========== 游戏原始像素图标（内嵌，离线可用） ========== */
+  const ITEMS = ['Q', 'W', 'E', 'R'];
+  const ITEM_NAME = { Q: '兵法卷轴', W: '勇猛勋章', E: '蛇酒', R: '过期食物' };
+  const ITEM_IMG = {
+    Q: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAB8CAYAAAChbripAAAEJklEQVR42u2d0XGjMBCGxc01wJWAS+BKgBKgBKeEuASnhFAClGCXYEqIWlAJ5OFebtcZKYoA2/j73hiQAOmf3dUiicwsz2RgTbKYi3/RXs8NAkAAgL9Y0MdPp4u/dOn858d8Wy2e+L5tXcvqjLz+YGxUn2MBcAGAAIAY4Kc+f5p66aOyF3HcV40sfez8tR/222rhxPdtz4PX5w+V9PmXk+wPa1pxvMuwAIAAAAGAMcaY36kVaB9jlI+y41kcF6H61PWPztrvq/vDWiwAIABAADBbHsCbF9D0gcL50X/eHbbV4KnvO6gYK5QX+CLE4FsAIABAADBXDJAUIzQmpxcWZDCOGABwAYAA4FYxQFSMoPMG+amnlyJwtfwW0BryAIALAAQAdxsDRMUE5cdJHHednDO33zdJ5zVVWYrjoiyiyuv7aWKfL/Q8mnFXe2MCLAAuABAAEAPcawzwkUsfl1/IC0TlBf6qdQHOYgEAAQACAGNmWBewOnmuxsly7V2pxsn6WF+/38u1eeM4estfjbPV9aHysfWFrscCAAIABABbzQNMlVo/fzrSazHUcqFBdu6wAIAAAAHAvcQA+PwVfb5hTiAgAEAA8I/vfAtYdL///l36+KsZdl33VB1SNVXgijzhLBYAEAAgAPDmAfzj8kp9n66UzyqL527RWu6V3OY2qbr3RrW/k+v982GMGvdjAQABAAKA//wDufgkn3/w+vxhON+iT7EAgAAAAUCI6HUBb2+dSgP4573HznPX9WtC99PlX1/9/+QJPV/s83/h8zMsACAAQADwCHmAq/X4ak8ekDi1B49ef08MALgAQADwqHkA5+K+Z6fua7f0vnl2tN7rQ/fHAgACAAQAG8oDaLx79WoK9vOXMUbkfv1YAEAAgADgjmIAb0ygif3HzzDIcXbTNN7z+vt7Uchxu7XWe17XpwnVH/u8+vw3/uFz0xgBC4ALAAQAxAAJ8N+/CHRMoFk7b4AFwAUAAgBigBlJigluPW7X6DyDXicQ+3yxMcLSMQEWABcACACIARbEu+7A9ew/4CNv5f4Dc687wALgAgABwNOy+n8Di1LuK2iLnF6IaC9z7rAAgAAAAcC95AG8cwbfTUErz8iLIQ8AuABAALBaHsDr46fTxV+6dP7z48byAInv29Zyz6FK/QVIpwXG81X/sFcwIABAAPDTPID8f8Ak5/C1mfwnTl+pOXXHQK76sN9WCya+b3tWayGVzx8qOe6/qDmVVs0a3GXf6mMsACAAQAAQzAPYq5np0kfZUe6PH8r86+sfnbXfV/eHtVgAQACAAGC2PIA3L6AJrf7PA9P+3WFbDZr6voPO/QfyAl+EGH/0LbEAgAAAAcAPY4CkGAFmZxfw8Q4LAAgAEACsFANcDYUDx7Hl534eN3P9buXyDgsACAAQAMzAJ+BxOkUUsrkxAAAAAElFTkSuQmCC',
+    W: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHAAAAB0CAYAAABdcbZdAAAEPUlEQVR42u2d3XWqQBSF4a40gCVgCViClpCUEEvAEqQELSGWkJQgJYQSQgnc59lkzXEYQDHf9+YagZG9ztk585c0uT9d8lykcz7sXwKLBgEREP5Mvv7N87qfwmlsq+24T2sab3N2vIx5u2S9m/edE4GkUEBAGMzL7J737Ta2+1xdZtSHq8eph63W/uvfA5/3Ufrb36pe3ZsSgaRQQEB42jrQyfnfn+KBu3Efln2G1WWlUXa2X3H9KbR/Zc8TozQhAkmhgIDw0HWgQy2e0hqeYdGop+zCPKX68s9HqkdanlgQgYCACAjUgTfWhTp22FZGnTdyHTV1fy22dt2aEoGkUEBAeBoPDPIYZQbPi+pvFuiJOR5ICgUEhHvx8gB9SMXjgjzx3uQy+Klju1nibycCSaGAgPDUdWC38N886pqeQtbFpuu4/hGBpFBAQFhOHdh1gZbYHoK+3lzcwcj1Ps6ze3s5Dq9unVfK3g5rA2FyIQIBAREQ/qgHmp7WuB7W1G5zPv7CS7/nnWUwNg+7ue5PjK37iEBSKCAgLMoDnRyfrio5JyZuwk898pe6L8xjMsNkpc5rLv66rjgSgYCACAgPyvx75E9uYyUWUr6G3dy6/gZP9J/dJufYWJ5nccN8YJBGRCApFBAQRvXALvIeXs+rG29ZFV4HykLLXMYqc1mY+VaN+wKv8tla96nrRM+yB/8kdWO68b9vIpAUCggIgzHHQntrWGQ+T8c2FcvzSh0KLQwL1vlEmT/c63Rj4Pydjs1aa2wsz4s9/fSjfyZARwSSQgEBYZ46sOeBtVyS+z3jImeLlSfdVO4WPtWX1nmuy9RiOtdi5XqStB+Muu+kJmOsyVEP/Az0vNqo+/R5+jeE1rFEICkUEBCmqwNNxDN66zb1fE3D8/R8zs1ZPOHgmtzm+ON6Yr6K8rzgnz+z5yWMhZJCAQHhfh5o1H0mMpbZtGWQ55kmZIx9hva3bsI8rue5I3seEUgKBQSEGT3QmH/Tuk9zvFU31uKBlucV75n/9oETcLH7Dc9Sx3bXaT2PCCSFAgLCHevAxJ/jq8CtAzqft3n/Cbr+wxj7VHp7KeI90d3/uIleV0sEkkIBAeFBPdBaI6J7IS7yfV23qUtkrttVVF2nHpcbY6NW/weQEoGAgAgIi2D2/YHqibH7A5UB+wPTkX8/EQgIiICw3DowNqenUmd5/xeSWqCu27TWsFhjrwPm21IiEBAQEPDP1oFT4z8vNPDM7BvOC13d+R23RCAgIALCYupAiyyw/TvE80JRT9Sx1/U+0UU2u4nfaRvY3gZeTwSSQgEBYToPzEb+7FreyPvzBrCds067weMa43NLBJJCAQFhMg+0PCwPbPcy4H/ajk028f1bIhAQEAFhEaQDPC+o7pvBc6b2qNjvx34mAkmhgIAwnQdanhXqYWN7XjZxndXOfH1LBAICIiA8BP8BiXBYQQYnW1EAAAAASUVORK5CYII=',
+    E: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGgAAAB8CAYAAACFW/UsAAAE+UlEQVR42u2d0XHjOBBE4atLACngQmAK3BCoEKQQ5BCsEMwQxBCWIZghCCEcQrj9vWm6BouV5OVKr/9YoCSaUzPPDQzBl7B9/Xfn73/Z8h//V0CBACEC9KjaYv01zPn+Fs1gNxzNcSnZfjqPMi7Di/2+3Vg2fU/IIEocIkAw6OuY83H5sMxJnfvhIpDJwqS8ZHc8xWSZtNtt6h6RQZQ4RIAeWH9v/QKXvDSdX3IhgxABQgQIH3QbX/RuB5O1LSHrVFxRn+T/2OG07XtCBlHiEAHCB/1OH9R2vjJnXsggRIAIEMIH/ZoP+ve7HYzpXZgjkCljk0/aveKDEAEiQAgf9Lmm2R536XCVb/rTfBEZRIAQAcIHfZ3v0b447VuLMYoPoi8OESBEgPBB95EyI2rPgZxfCn1xiAAhAoQPupEvOlvfk1IvPmcyx609DPTFIQJEgNBTM8gw53K5CHNSk09aZMFHx1VJ5vZ2u8Om7hEZRIlDBAgG/TpTarro+k9lXwSVzr2tnmktPrP087redNgdfus9JYMocYgAPbBusR5kfczZDmof2thZxizRnhCD9CAE6UEQqJyKnUyb89TIsOAyK73Z6xlksq+3U4Ph22HF4BcyiBKHCBC6G4MsMzrZ2GCxD+D0wqAUO5c5K2YEv8+t+Xplqq/163ImgyhxiAChzTBIjvdvdn1nmU/CgBpzrDGZ8uyOf/IF/gVWmNRP4ntkqvDe29ORQZQ4RIBgkJGZa0ryboVxPAiDBlvjpcgrQ/R4LrN7XLI+D3QdFHQ9aOV7KnsBxUEQOF03N0cGUeIQAXpyBpkaOnz0/tm6sUGx6zOps0V6Gu0zoXH/LrbFMmEI9vNFHhjKXRZGtPmm1XpPq+8RhnVny9xltzQxiQyixCEC9MB6qfsc6RGQuSrdZ+DYvdnzZe5MGaSMOr3a9aNR90XQq10/pNp0A/Z6LJc3z77v0Q6I1dxiZe6vVN6hRwZR4hABenIf5P/bH/ya+yq90vtldH3G8Wh9VnmdXSa16u7MaV2AIoMocYgAwaArIBT9EiyMOcz2hL34gP1g58KOwogwlSYmXc0cRWysMee2SCKDKHGIAMEgp8TqHqEhu+Ops3N3J21uFiYNg8+QOBe35Ov5+nPNPqfxHXlX2jYyiBKHCBAMcv/Nl30KStvLEVJni/Sp+Iyp9QTUmDNObcxRhuRcbupzyCBKHCJAMMhhTK4U2egzqbaPtT4TqgzQXusaY2rMqfs6uX5FavMzqRVmkUGUOESAYND/ZfqyylhsL7EusCRlQG7yBUNlo+v9EF0fUmOMbnm6mhvT7eX0+Z/aHYyV71cizf79JoMocYgAPZF+5nlJw6C499dHtHd7qEyeDcIY9V3V9Zvo+5Rexvd92w0aKxCa21qxYRAlDhEg1MYgl0mrvjVlTO+/91Rt0OJve72u+Z0u2PhzaX0FEl3yfdFq7jH749OaOf8E/08sZBAlDhGgJ9Fnc3ExNPxr31detbDIes5caVmYO98XrZhTkfqyubYeU5lKXD2Cqs/spiqDOv8X7TEZRIlDBOjBfVCNOakyfvZ9kBwfz1LTdR+G6I7rPtm6/qTMqvVErN4VvmKY/f1Z9sObqgtG4VDxPTCIEocIEAz6eeY0+aQQwvuD38NdhTFXHZNBlDhEgB6cQeFKxoQrz2/9vlu/LaF88ecLGUSJQwQIhRBC+AF0XsgzuMyUhQAAAABJRU5ErkJggg==',
+    R: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHwAAAB0CAYAAABHTVbTAAAExElEQVR42u2d0XGjMBRF8U4a0JZAC2wJpAS2BLfglGBKsEuISwglxCUsJaxKyP6urjx6foEkBM7904AxcOfpcCUZ76rvrzdp72Y+nle7Jd+sHxXalDAcw9GatVvBNbw5r7G4f7fvkvblfJl6z96WdM+pcLp0hOFoNXpY2wXdYHDC0NPzqfj5YRg+O7dT4QjDEYajreRwV45WxWuZ0aFp0/1jTBl/ST+vzwT6DDBDjqfCEYYjDEdLZbgrx1o5+nIRZo5jyviulc3p9qu0LYWmSZk/pswPVZTzu36pB1Q4XTrCcATD52L26bRPNtYhFHPwefAxVhle18HYPUquN5h/TdtBzr9t6vTzMd2/7z+X6VQ4XTrCcATD352jTzrWHQqtnJlRt19jkZkhpO2z5vTsiJUwvy6dbsb8Sr5P1YRYesSoLsPHMp0Kp0tHGI42zfCE2c/PB4NxkltzRrlUCyMzhhpMjubx0wvQsfUsxddN+YDRN27QyDNI3w+zekiF06UjDEebYniZ2RkjU2YNwuxG5o917HnMmClMvV5dUNb572jk/Oz4VXAxN8vtVSw/c8hcgY7N6/F0LuApZ/yOCkcYjuFoswz/+3/jeOxCihxZsyVM0Zy93++LSIySU5Vx+n2jMK5r2+IzgbYHYbQePxpMbdty7taxfH1m0PuTj8WXY7xcTsb0/lwei6fC6dIRhqPVyPx9eMZQaVeyxqwRxlmMjMY6cGW25njNzdmasq4pPjPkuTyWnwGEwcp0a82bdX9DlvtjcVwgn0ugwhGGYzjaUA7/k+TaLg12QSCWM1lyaFsXt9+gWJlJ0tSx60zG2HzMIeo635y5movr8v7Gunvjcu64n6kuQ3pDqXC6dIThaL05PMY6lJiRTfdWBgOVkeWP5/PjVo73LQs3IWgy1UjJ0Vw1Fx0p2/7GWFkXPFLhdOkIw9F6c3gy//36+lpcxPX09OT6gjqMrhxq5Uydf4/OYJqvofMxNz9/i8E+jTG4zr9ty++V6/ueHE6XjjAcrZfhKlmH/iw5PM19Oj+tenx8XNQFe5nvlXesXNUaa/Ss9QXn87noMRVOl44wHK2a4S6mK2MsJn20Rue7UvPfks37/RZzpz4j9H3v8pQKp0tHGI42xfAi01Vexs+tuZkcJ86fT83pN3L1JA+pcLp0hOFo0wyfxHjV8XhcNHPn1h1M/lCPqHC6dIThCIZ/FfO551Q4wnCE4WgxDJ/1GeDl5SXZqGPr1ny1Kvsv029+z6hwunSE4Wg1elj7Beq7XpXJV+Pdq1Q4wnCE4Ygc/jW5/HA4FBmtuXwYhlXfIyqcLh1hOCKHL4XRqq5L/5/cuw5cfws3DIM1X7+jwhGGIwxH5HCb0bqOXcfC9bdtmqtvzG9P0h3rzH8a2yMVjjAcYThaCMODc/ufEqP1vXDWe8ys/wO31rhZ/11q/YeJHv/G2PwvJ9OtNhWOMBxh+Db1nrH0MHO7KC+zve9pm/oOmne8U6Z1Mno02pEKRxiOMJwc/k5m187t1vEPpZ2974SxmO5lvupGzlb1E3M2DEd06QjD0VwMt5jtzd3eIHxc2D387dw/ztymwhGGIwyH4fdq0th4Nf3vOa3jzb1GLH7y5yMVjjAcYTi6Q/8AUhkD+eZxSqoAAAAASUVORK5CYII='
+  };
+
+  /* ========== 源站求解算法（原样移植） ========== */
+  const ALL_COMBOS = [];
+  for (let a = 0; a < 4; a++)
+    for (let b = 0; b < 4; b++)
+      for (let c = 0; c < 4; c++)
+        for (let d = 0; d < 4; d++) ALL_COMBOS.push([a, b, c, d]);
+
+  function feedbackKey(guess, answer) {
+    let bulls = 0;
+    const gc = [0, 0, 0, 0];
+    const sc = [0, 0, 0, 0];
+    for (let i = 0; i < 4; i++) {
+      if (guess[i] === answer[i]) bulls++;
+      else { gc[guess[i]]++; sc[answer[i]]++; }
+    }
+    let cows = 0;
+    for (let i = 0; i < 4; i++) cows += Math.min(gc[i], sc[i]);
+    return bulls * 5 + cows;
+  }
+
+  function comboCode(c) {
+    return ((c[0] * 4 + c[1]) * 4 + c[2]) * 4 + c[3];
+  }
+
+  function pickBestGuess(cands) {
+    const inSet = new Set(cands.map(comboCode));
+    let best = cands[0] || ALL_COMBOS[0];
+    let bestWorst = Infinity;
+    let bestIn = false;
+    let bestAvg = Infinity;
+    const bucket = new Int32Array(25);
+
+    for (let gi = 0; gi < ALL_COMBOS.length; gi++) {
+      const g = ALL_COMBOS[gi];
+      bucket.fill(0);
+      let worst = 0;
+      for (let ci = 0; ci < cands.length; ci++) {
+        const k = feedbackKey(g, cands[ci]);
+        bucket[k]++;
+        if (bucket[k] > worst) worst = bucket[k];
+      }
+      if (worst > bestWorst) continue;
+
+      let squares = 0;
+      for (let k = 0; k < 25; k++) squares += bucket[k] * bucket[k];
+      const avg = squares / cands.length;
+      const isIn = inSet.has(gi);
+
+      const better =
+        worst < bestWorst ||
+        (worst === bestWorst && isIn && !bestIn) ||
+        (worst === bestWorst && isIn === bestIn && avg < bestAvg - 1e-9);
+
+      if (better) { best = g; bestWorst = worst; bestIn = isIn; bestAvg = avg; }
+    }
+    return best;
+  }
+
+  /* ========== 状态与持久化 ========== */
+  const STORAGE_KEY = 'four_statues_solver_v1';
+
+  function newState() {
+    const cands = ALL_COMBOS.slice();
+    return {
+      cands: cands,
+      round: 1,
+      guess: pickBestGuess(cands),
+      input: { bulls: 0, cows: 0, wrong: 0 },
+      history: [],
+      done: false,
+      stack: []
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return newState();
+      const s = JSON.parse(raw);
+      if (!Array.isArray(s.cands) || !Array.isArray(s.guess) || s.guess.length !== 4 ||
+          !Array.isArray(s.history) || !Array.isArray(s.stack) || !s.input) return newState();
+      return s;
+    } catch (e) { return newState(); }
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  let state = loadState();
+
+  /* ========== DOM ========== */
+  const $ = function (id) { return document.getElementById(id); };
+  const roundEl = $('round'), leftEl = $('left'), guessRow = $('guessRow');
+  const pickSumEl = $('pickSum'), confirmBtn = $('confirmBtn'), undoBtn = $('undoBtn');
+  const resultEl = $('result'), historyList = $('historyList');
+
+  ['bulls', 'cows', 'wrong'].forEach(function (type) {
+    const box = document.querySelector('.num-group[data-for="' + type + '"]');
+    for (let n = 0; n <= 4; n++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'num-btn';
+      b.textContent = n;
+      b.setAttribute('data-type', type);
+      b.setAttribute('data-num', n);
+      box.appendChild(b);
+    }
+  });
+
+  document.querySelectorAll('.num-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (state.done) return;
+      state.input[btn.getAttribute('data-type')] = Number(btn.getAttribute('data-num'));
+      if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+      saveState();
+      render();
+    });
+  });
+
+  function inputSum() {
+    return state.input.bulls + state.input.cows + state.input.wrong;
+  }
+
+  function iconHtml(idx) {
+    const k = ITEMS[idx];
+    return '<img class="trib" src="' + ITEM_IMG[k] + '" alt="' + ITEM_NAME[k] + '">';
+  }
+
+  function render() {
+    const s = state;
+    roundEl.textContent = s.round;
+    leftEl.textContent = s.cands.length;
+
+    guessRow.innerHTML = s.guess.map(function (i, pos) {
+      return '<div class="slot">' +
+        '<span class="idx">' + (pos + 1) + '</span>' +
+        iconHtml(i) +
+        '<span class="name">' + ITEM_NAME[ITEMS[i]] + '</span>' +
+        '<span class="key">' + ITEMS[i] + '</span>' +
+      '</div>';
+    }).join('');
+
+    document.querySelectorAll('.num-btn').forEach(function (btn) {
+      const type = btn.getAttribute('data-type');
+      const n = Number(btn.getAttribute('data-num'));
+      btn.classList.toggle('on', s.input[type] === n);
+      btn.disabled = s.done;
+    });
+
+    const sum = inputSum();
+    pickSumEl.className = 'sum' + (sum === 4 ? ' ok' : sum > 4 ? ' bad' : '');
+    pickSumEl.innerHTML = '本轮合计 <b>' + sum + '</b> / 4';
+    confirmBtn.disabled = s.done || sum !== 4;
+    undoBtn.disabled = s.stack.length === 0;
+
+    if (s.done) {
+      resultEl.className = 'result win';
+      resultEl.innerHTML = '<div>✅ 已锁定唯一答案 · 共用 ' + s.history.length + ' 轮</div>' +
+        '<div class="final-icons">' + s.guess.map(iconHtml).join('') + '</div>' +
+        '<div class="final-names">' + s.guess.map(function (i) { return ITEM_NAME[ITEMS[i]]; }).join(' · ') + '</div>';
+    } else if (s.cands.length === 0) {
+      resultEl.className = 'result warn';
+      resultEl.textContent = '这些回答和前面的推理对不上，请点「撤销上一轮」检查输入。';
+    } else {
+      resultEl.className = 'result';
+      resultEl.textContent = '';
+    }
+
+    if (!s.history.length) {
+      historyList.innerHTML = '<div class="history-empty">还没有记录，填好第一轮回答后点「确定输入」。</div>';
+    } else {
+      historyList.innerHTML = s.history.map(function (h) {
+        return '<div class="history-item">' +
+          '<div class="history-head">' +
+            '<span class="history-round">第 ' + h.round + ' 轮</span>' +
+            '<span class="history-icons">' + h.guess.map(iconHtml).join('') + '</span>' +
+          '</div>' +
+          '<div class="history-hints">满意 <b>' + h.bulls + '</b> · 不满意 <b>' + h.cows + '</b> · 认不出 <b>' + h.wrong + '</b></div>' +
+          '<div class="history-left">该回答之后剩 ' + h.left + ' 种可能</div>' +
+        '</div>';
+      }).join('');
+    }
+  }
+
+  function settleRound() {
+    const s = state;
+    const target = s.input.bulls * 5 + s.input.cows;
+    const next = s.cands.filter(function (c) { return feedbackKey(s.guess, c) === target; });
+
+    s.history.push({
+      round: s.round,
+      guess: s.guess.slice(),
+      bulls: s.input.bulls,
+      cows: s.input.cows,
+      wrong: s.input.wrong,
+      left: next.length
+    });
+    s.cands = next;
+    s.input = { bulls: 0, cows: 0, wrong: 0 };
+
+    if (next.length === 1) {
+      s.done = true;
+      s.guess = next[0].slice();
+    } else if (next.length > 1) {
+      s.round++;
+      s.guess = pickBestGuess(next).slice();
+    }
+  }
+
+  confirmBtn.addEventListener('click', function () {
+    if (state.done || inputSum() !== 4) return;
+    state.stack.push({
+      cands: state.cands,
+      round: state.round,
+      guess: state.guess,
+      input: { bulls: 0, cows: 0, wrong: 0 },
+      history: state.history.slice(),
+      done: state.done
+    });
+    settleRound();
+    saveState();
+    render();
+  });
+
+  undoBtn.addEventListener('click', function () {
+    if (!state.stack.length) return;
+    const prev = state.stack.pop();
+    state.cands = prev.cands;
+    state.round = prev.round;
+    state.guess = prev.guess;
+    state.input = prev.input;
+    state.history = prev.history;
+    state.done = prev.done;
+    saveState();
+    render();
+  });
+
+  $('resetBtn').addEventListener('click', function () {
+    state = newState();
+    saveState();
+    render();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !confirmBtn.disabled) { e.preventDefault(); confirmBtn.click(); }
+    else if (e.key === 'Backspace' && !undoBtn.disabled) { e.preventDefault(); undoBtn.click(); }
+  });
+
+  render();
+})();
+</script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

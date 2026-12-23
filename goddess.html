@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ff8a1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="站位向导">
+<meta name="description" content="女神封印室 · 站位向导，21 节点最优决策树，按 NPC 提示快速锁定 5 人左/中/右踏板站位。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>女神封印室 · 站位向导</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+  :root{
+    --bg:#f4f6fb; --bg-2:#eef2f9; --panel:#ffffff; --panel-2:#f7f9fd;
+    --line:#e4e9f2; --line-2:#d3dae8; --txt:#1c2333; --txt-dim:#445063;
+    --muted:#5c677d; --accent:#ff8a1e; --accent-2:#ffb03a;
+    --accent-soft:#fff3e2; --accent-line:#ffdcb0; --accent-txt:#c95e00;
+    --ok:#22a06b; --ok-soft:#e8f8f0; --danger:#e5484d;
+    --shadow:0 8px 24px rgba(24,39,75,.07); --shadow-lg:0 18px 44px rgba(24,39,75,.1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    min-height:100vh; padding:max(12px,env(safe-area-inset-top)) 16px max(40px,env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding-top:2px;
+  }
+  .nav-btn{
+    display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;
+    border:1px solid var(--line-2);background:var(--panel);color:var(--txt-dim);
+    font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;text-decoration:none;
+    box-shadow:0 2px 8px rgba(24,39,75,.04);
+  }
+  .nav-btn:hover{border-color:var(--accent);color:var(--accent-txt)}
+  .nav-btn svg{width:16px;height:16px}
+  .nav-right{display:flex;gap:8px}
+  .hero{
+    background:linear-gradient(135deg,#ff9b3d 0%,#ff7b18 100%);
+    color:#fff;border-radius:18px;padding:22px 26px;box-shadow:var(--shadow-lg);
+    position:relative;overflow:hidden;
+  }
+  .hero::after{
+    content:"";position:absolute;right:-40px;top:-50px;width:220px;height:220px;
+    border-radius:50%;background:rgba(255,255,255,.13);pointer-events:none;
+  }
+  .badge{
+    display:inline-block;padding:3px 10px;border-radius:999px;
+    background:rgba(255,255,255,.22);font-size:12px;font-weight:700;letter-spacing:.04em;
+  }
+  .hero h1{margin:10px 0 6px;font-size:clamp(21px,3vw,28px);line-height:1.3;letter-spacing:.02em}
+  .hero p{margin:0;font-size:13px;opacity:.94;line-height:1.6}
+  .card{
+    background:var(--panel);border:1px solid var(--line-2);border-radius:16px;
+    box-shadow:var(--shadow);overflow:hidden;
+  }
+  .card-hd{
+    padding:18px 22px 14px;border-bottom:1px solid var(--line);
+    display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  }
+  .card-hd h2{margin:0;font-size:17px;line-height:1.4}
+  .card-hd small{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+  .round-pill{
+    flex:none;padding:5px 12px;border-radius:999px;background:var(--accent-soft);
+    border:1px solid var(--accent-line);color:var(--accent-txt);font-size:12px;font-weight:800;
+  }
+  .stage{
+    margin:18px 22px;padding:20px 16px;border-radius:14px;
+    background:var(--accent-soft);border:1px solid var(--accent-line);
+    text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;
+  }
+  .stage-label{font-size:12px;color:var(--muted);font-weight:600}
+  .code{
+    font-size:clamp(32px,7vw,44px);font-weight:900;letter-spacing:.12em;
+    color:var(--accent-txt);line-height:1.15;font-variant-numeric:tabular-nums;
+  }
+  .code-sub{font-size:14px;font-weight:700;color:var(--txt-dim);margin-top:-6px}
+  .pads{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+    width:100%;max-width:540px;margin-top:4px;
+  }
+  .pad{
+    background:var(--panel);border:1px solid var(--line-2);border-radius:12px;
+    padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;
+    box-shadow:0 2px 8px rgba(24,39,75,.04);
+  }
+  .pad.empty{opacity:.68;background:var(--panel-2)}
+  .pad-name{font-size:12px;font-weight:700;color:var(--muted)}
+  .pad-num{font-size:26px;font-weight:900;color:var(--accent-txt);line-height:1;font-variant-numeric:tabular-nums}
+  .pad.empty .pad-num{color:var(--muted)}
+  .figs{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-height:22px;align-items:center}
+  .fig{width:12px;height:17px;display:block;color:var(--accent)}
+  .pad.empty .fig{color:#9aa6ba}
+  .tip{font-size:12px;color:var(--txt-dim);line-height:1.6;margin:0}
+  .btns{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:2px}
+  .pq-btn{
+    padding:10px 18px;border-radius:10px;border:1px solid var(--line-2);
+    background:var(--panel);color:var(--txt);font-size:14px;font-weight:700;
+    cursor:pointer;transition:transform .12s,border-color .15s,box-shadow .15s,background .15s;
+    font-family:inherit;
+  }
+  .pq-btn:hover{border-color:var(--accent);color:var(--accent-txt);transform:translateY(-1px);box-shadow:0 4px 12px rgba(255,138,30,.14)}
+  .pq-btn:active{transform:translateY(0)}
+  .pq-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(255,138,30,.28)}
+  .pq-btn.primary:hover{background:#f07c12;color:#fff}
+  .pq-btn:focus-visible{outline:3px solid rgba(255,138,30,.35);outline-offset:2px}
+  .done{
+    background:var(--ok-soft);border-color:#b7e8d0;color:var(--ok);
+  }
+  .done .code{color:var(--ok);font-size:clamp(22px,4vw,30px);letter-spacing:.02em}
+  .foot{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:14px 22px 18px;border-top:1px solid var(--line);
+  }
+  .hist{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted)}
+  .chip{
+    padding:3px 9px;border-radius:999px;background:var(--panel-2);
+    border:1px solid var(--line);white-space:nowrap;
+  }
+  .foot-btns{display:flex;gap:8px;flex:none}
+  .btn-sm{
+    padding:6px 13px;border-radius:8px;border:1px solid var(--line-2);
+    background:var(--panel);color:var(--txt);font-size:12px;font-weight:700;
+    cursor:pointer;font-family:inherit;
+  }
+  .btn-sm:hover:not(:disabled){border-color:var(--accent);color:var(--accent-txt)}
+  .btn-sm:disabled{opacity:.45;cursor:not-allowed}
+  details.info{
+    background:var(--panel);border:1px solid var(--line-2);border-radius:14px;
+    box-shadow:var(--shadow);padding:0 20px;
+  }
+  details.info summary{
+    padding:14px 2px;cursor:pointer;font-size:14px;font-weight:700;color:var(--txt);
+    list-style:none;display:flex;align-items:center;justify-content:space-between;
+  }
+  details.info summary::-webkit-details-marker{display:none}
+  details.info summary::after{content:"展开 ▾";font-size:12px;color:var(--muted);font-weight:600}
+  details.info[open] summary::after{content:"收起 ▴"}
+  .info-body{padding:0 2px 16px;font-size:13px;line-height:1.8;color:var(--txt-dim)}
+  .info-body ul{margin:6px 0 0;padding-left:20px}
+  .info-body li{margin:4px 0}
+  .kbd{
+    display:inline-block;padding:1px 6px;border:1px solid var(--line-2);border-bottom-width:2px;
+    border-radius:5px;background:var(--panel-2);font-size:11px;font-weight:700;color:var(--txt);
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  }
+  .src{font-size:12px;color:var(--muted);text-align:center;margin-top:2px}
+  .toast{
+    position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    background:#1c2333;color:#fff;padding:10px 16px;border-radius:999px;
+    font-size:13px;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,.25);
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99;max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:520px){
+    body{padding:max(10px,env(safe-area-inset-top)) 10px max(28px,env(safe-area-inset-bottom))}
+    .hero{padding:18px 18px}
+    .card-hd{padding:14px 16px 12px}
+    .stage{margin:14px 12px;padding:16px 10px}
+    .pads{gap:6px}
+    .pad{padding:10px 3px 8px}
+    .pad-num{font-size:22px}
+    .foot{padding:12px 14px 15px}
+    .pq-btn{padding:11px 13px;font-size:13px;flex:1 1 auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="topbar" aria-label="页面导航">
+    <a class="nav-btn" href="index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      返回首页
+    </a>
+    <div class="nav-right">
+      <button type="button" class="nav-btn" data-share>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M8.6 10.5l6.8-4"/></svg>
+        分享
+      </button>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <span class="badge">Gone 小助手 · 副本交互助手 · 网页版</span>
+    <h1>女神封印室 · 站位向导</h1>
+    <p>天空之城 PQ · 5 人左 / 中 / 右踏板站位决策树。按建议站位后与 NPC 对话，点一下提示结果，立刻给出下一轮站位。</p>
+  </header>
+
+  <main class="card">
+    <div class="card-hd">
+      <div>
+        <h2>交互站位向导</h2>
+        <small>尽量少跑动 · 点一下立刻给下一轮 · 进度自动保存</small>
+      </div>
+      <span class="round-pill" id="roundPill">第 1 轮</span>
+    </div>
+    <div id="stage"></div>
+    <div class="foot">
+      <div class="hist" id="hist"></div>
+      <div class="foot-btns">
+        <button type="button" class="btn-sm" id="undoBtn">撤销</button>
+        <button type="button" class="btn-sm" id="resetBtn">重置</button>
+      </div>
+    </div>
+  </main>
+
+  <details class="info">
+    <summary>使用说明 / 解题原理</summary>
+    <div class="info-body">
+      <ul>
+        <li><b>玩法：</b>队伍共 5 人，按「左 - 中 - 右」三个踏板的建议人数站好，由队长与 NPC 对话，NPC 会回答有几个踏板站对了（只会是 0、1 或 3 个）。</li>
+        <li><b>操作：</b>点击对应答案按钮即可跳到下一轮建议站位；选错可点「撤销」回退，或「重置」从 5-0-0 重新开始。</li>
+        <li><b>原理：</b>内置原站完整的 21 节点最优决策树（<code>orbisTree</code>），每轮按 NPC 反馈沿树跳转，通常 3～5 轮、最多 7 轮即可锁定 3 个踏板全部正确的站位并开箱。</li>
+        <li><b>快捷键：</b><span class="kbd">0</span> <span class="kbd">1</span> <span class="kbd">3</span> 选择当前可用答案，<span class="kbd">Backspace</span> 撤销，<span class="kbd">R</span> 重置（电脑端可用）。进度会自动保存在本机浏览器，刷新不丢失。</li>
+        <li><b>来源：</b>解析自 goxzs.com「实用工具 → 副本交互助手 → 女神封印室（天空 PQ）交互站位向导」，本页为网页版复刻，无需登录，首次打开后可离线使用。</li>
+      </ul>
+    </div>
+  </details>
+
+  <div class="src">女神封印室站位向导 · 网页小程序版</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+<script>
+/* 原站 assets/db/calc_tables.js → window.CALC_TABLES.orbisTree（21 节点完整决策树） */
+const ORBIS_TREE = {
+  "500": {"pos":"5-0-0（左5 中0 右0）","next":{"0":"311","1":"410","3":"DONE"}},
+  "410": {"pos":"4-1-0（左4 中1 右0）","next":{"0":"401","1":"320","3":"DONE"}},
+  "401": {"pos":"4-0-1（左4 中0 右1）","next":{"3":"DONE"}},
+  "320": {"pos":"3-2-0（左3 中2 右0）","next":{"0":"302","1":"230","3":"DONE"}},
+  "302": {"pos":"3-0-2（左3 中0 右2）","next":{"1":"203","3":"DONE"}},
+  "203": {"pos":"2-0-3（左2 中0 右3）","next":{"1":"104","3":"DONE"}},
+  "104": {"pos":"1-0-4（左1 中0 右4）","next":{"1":"005","3":"DONE"}},
+  "005": {"pos":"0-0-5（左0 中0 右5）","next":{"3":"DONE"}},
+  "230": {"pos":"2-3-0（左2 中3 右0）","next":{"1":"140","3":"DONE"}},
+  "140": {"pos":"1-4-0（左1 中4 右0）","next":{"1":"050","3":"DONE"}},
+  "050": {"pos":"0-5-0（左0 中5 右0）","next":{"3":"DONE"}},
+  "311": {"pos":"3-1-1（左3 中1 右1）","next":{"0":"122","1":"221","3":"DONE"}},
+  "221": {"pos":"2-2-1（左2 中2 右1）","next":{"0":"212","1":"131","3":"DONE"}},
+  "212": {"pos":"2-1-2（左2 中1 右2）","next":{"3":"DONE"}},
+  "131": {"pos":"1-3-1（左1 中3 右1）","next":{"0":"113","1":"041","3":"DONE"}},
+  "041": {"pos":"0-4-1（左0 中4 右1）","next":{"3":"DONE"}},
+  "113": {"pos":"1-1-3（左1 中1 右3）","next":{"1":"014","3":"DONE"}},
+  "014": {"pos":"0-1-4（左0 中1 右4）","next":{"3":"DONE"}},
+  "122": {"pos":"1-2-2（左1 中2 右2）","next":{"1":"032","3":"DONE"}},
+  "032": {"pos":"0-3-2（左0 中3 右2）","next":{"1":"023","3":"DONE"}},
+  "023": {"pos":"0-2-3（左0 中2 右3）","next":{"3":"DONE"}}
+};
+
+const STORE_KEY = "goxzs_orbis_guide_v1";
+const FIG_SVG = '<svg class="fig" viewBox="0 0 12 17" aria-hidden="true"><circle cx="6" cy="3.2" r="2.6" fill="currentColor"/><path d="M2 7.2c0-1.2 1.8-2 4-2s4 .8 4 2v2.2H9.4V15H8.1v-4.2H3.9V15H2.6V9.4H2z" fill="currentColor"/></svg>';
+
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(s && typeof s.code === "string" && Array.isArray(s.hist) && (s.code === "DONE" || ORBIS_TREE[s.code])) return s;
+    }
+  }catch(e){}
+  return {code:"500", hist:[]};
+}
+function saveState(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function padHtml(name, count){
+  const figs = FIG_SVG.repeat(count);
+  return '<div class="pad' + (count === 0 ? ' empty' : '') + '">' +
+    '<span class="pad-name">' + name + '</span>' +
+    '<span class="pad-num">' + count + '</span>' +
+    '<div class="figs">' + figs + '</div></div>';
+}
+function render(){
+  const stage = document.getElementById("stage");
+  const hist = document.getElementById("hist");
+  const roundPill = document.getElementById("roundPill");
+  const undoBtn = document.getElementById("undoBtn");
+
+  const done = state.code === "DONE";
+  roundPill.textContent = done ? "已通关" : "第 " + (state.hist.length + 1) + " 轮";
+  undoBtn.disabled = state.hist.length === 0;
+
+  if(done){
+    const last = state.hist[state.hist.length - 1];
+    const finalPos = last && ORBIS_TREE[last.code] ? ORBIS_TREE[last.code].pos : "";
+    stage.innerHTML =
+      '<div class="stage done">' +
+        '<div class="code">🎉 封印室通关！</div>' +
+        '<p class="tip">3 个平台人数全部正确，可以开箱啦！' + (finalPos ? '（最终站位：' + esc(finalPos) + '）' : '') + '</p>' +
+        '<div class="btns"><button type="button" class="pq-btn primary" data-orbis-reset="1">再来一局</button></div>' +
+      '</div>';
+  }else{
+    const node = ORBIS_TREE[state.code] || ORBIS_TREE["500"];
+    const parts = String(node.pos || "").split("（");
+    const main = parts[0] || node.pos;
+    const sub = parts[1] ? parts[1].replace(/）$/, "") : "";
+    const nums = main.split("-").map(Number);
+    const btns = Object.keys(node.next).map(k =>
+      '<button type="button" class="pq-btn' + (k === "3" ? ' primary' : '') +
+      '" data-orbis-ans="' + k + '">' +
+      (k === "3" ? "3 个正确（通关！）" : "NPC 提示 " + k + " 个正确") +
+      '</button>'
+    ).join("");
+    stage.innerHTML =
+      '<div class="stage">' +
+        '<span class="stage-label">第 ' + (state.hist.length + 1) + ' 轮建议站位（左 - 中 - 右）</span>' +
+        '<div class="code">' + esc(main) + '</div>' +
+        (sub ? '<div class="code-sub">' + esc(sub) + '</div>' : '') +
+        '<div class="pads">' +
+          padHtml("左踏板", nums[0] || 0) +
+          padHtml("中踏板", nums[1] || 0) +
+          padHtml("右踏板", nums[2] || 0) +
+        '</div>' +
+        '<p class="tip">5 人按上图站位后由队长与 NPC 对话，点击 NPC 回答的「正确踏板数」</p>' +
+        '<div class="btns">' + btns + '</div>' +
+      '</div>';
+  }
+
+  hist.innerHTML = state.hist.length
+    ? state.hist.map((h, idx) => '<span class="chip">#' + (idx + 1) + ' ' + esc(h.code) + ' → ' + esc(h.ans) + '对</span>').join("")
+    : '<span>按建议站位后对话 NPC，点击上方结果即可</span>';
+}
+
+function answer(ans){
+  if(state.code === "DONE") return;
+  const node = ORBIS_TREE[state.code];
+  if(!node || !node.next[ans]) return;
+  state.hist.push({code:state.code, ans:ans});
+  state.code = node.next[ans];
+  saveState(); render();
+}
+function undo(){
+  const last = state.hist.pop();
+  if(last) state.code = last.code;
+  saveState(); render();
+}
+function reset(){
+  state = {code:"500", hist:[]};
+  saveState(); render();
+}
+
+document.addEventListener("click", e => {
+  const ans = e.target.closest("[data-orbis-ans]");
+  if(ans){ answer(ans.dataset.orbisAns); return; }
+  if(e.target.closest("[data-orbis-undo]")){ undo(); return; }
+  if(e.target.closest("[data-orbis-reset]")){ reset(); }
+});
+document.getElementById("undoBtn").addEventListener("click", undo);
+document.getElementById("resetBtn").addEventListener("click", reset);
+document.addEventListener("keydown", e => {
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if(k === "backspace"){ e.preventDefault(); undo(); return; }
+  if(k === "r"){ e.preventDefault(); reset(); return; }
+  if(state.code !== "DONE" && ORBIS_TREE[state.code] && ORBIS_TREE[state.code].next[k]){
+    e.preventDefault(); answer(k);
+  }
+});
+
+render();
+</script>
+</body>
+</html>
