@@ -2,377 +2,486 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#ff8a1e">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f4f8fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="站位向导">
-<meta name="description" content="女神封印室 · 站位向导，21 节点最优决策树，按 NPC 提示快速锁定 5 人左/中/右踏板站位。">
+<meta name="description" content="女神封印室站位向导，21 种组合完整决策树，按 NPC 反馈快速锁定 5 人左/中/右踏板站位。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>女神封印室 · 站位向导</title>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<title>女神封印室站位向导 · 单击版</title>
 <style>
-  :root{
-    --bg:#f4f6fb; --bg-2:#eef2f9; --panel:#ffffff; --panel-2:#f7f9fd;
-    --line:#e4e9f2; --line-2:#d3dae8; --txt:#1c2333; --txt-dim:#445063;
-    --muted:#5c677d; --accent:#ff8a1e; --accent-2:#ffb03a;
-    --accent-soft:#fff3e2; --accent-line:#ffdcb0; --accent-txt:#c95e00;
-    --ok:#22a06b; --ok-soft:#e8f8f0; --danger:#e5484d;
-    --shadow:0 8px 24px rgba(24,39,75,.07); --shadow-lg:0 18px 44px rgba(24,39,75,.1);
+:root{
+  --base:#f4f8fb; --paper:#fff; --head:linear-gradient(var(--paper),#f3f9fd);
+  --panel:#b3d1e4; --headline:#2b495e; --ink:#374754; --muted:#5b6d7a;
+  --link:#336e94; --primary-fill:linear-gradient(#e6f6ff,#c4e8ff);
+  --primary-ink:#345b73; --chosen:#dcf1ff; --hover:#ebf6fd;
+  --lower:#f8fbfd; --well:var(--base); --cap:#4b6376;
+  --border:#d2e4ee; --edge:#e2edf3; --glint:var(--paper);
+  --shadow:#dcecf5; --under:var(--panel); --recess:#32669112;
+  --primary-edge:#91c4e0; --button:linear-gradient(var(--paper) 24%,#f4fafe);
+  --action:linear-gradient(#eff9ff,var(--chosen) 82%);
+  --green-edge:var(--primary-edge); --active-ink:var(--primary-ink);
+  --focus:#337199; --ring:#459cd836; --success:#24734c; --error:#b53642;
+  --round:13px; --danger-bg:#fdeef0; --danger-border:#e7bcc2;
+}
+:root.night{
+  color-scheme:dark;
+  --base:#101d30; --paper:#1c2f46; --head:linear-gradient(#2a455f,#223b54);
+  --panel:#4c6c85; --headline:#e2f4ff; --ink:#e6f0fa; --muted:#b1c9df;
+  --link:#a8d9f5; --primary-fill:linear-gradient(#cdeafc,#a6d4f0);
+  --primary-ink:#2b536e; --chosen:#304f68; --hover:#294359;
+  --lower:#223951; --well:var(--base); --cap:#afcde8;
+  --border:#466681; --edge:#304a64; --glint:#45637f;
+  --shadow:#152539; --under:#0b1727; --recess:#05152f44;
+  --primary-edge:#87bedf; --button:linear-gradient(#314c67,#233c55);
+  --action:linear-gradient(#3a607d,var(--chosen));
+  --green-edge:#75a6c5; --active-ink:#e3f6ff; --focus:#87d5ff;
+  --ring:#6ac9ff52; --success:#a2efc5; --error:#ffa1ad;
+  --danger-bg:#492c39; --danger-border:#b36363;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--base);color:var(--ink);font-size:14px;line-height:1.5;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.container{max-width:740px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 12px max(28px,env(safe-area-inset-bottom))}
+.maple-pixel{image-rendering:pixelated}
+.small{font-size:12px}
+.text-muted{color:var(--muted)}
+.text-primary{color:var(--link)}
+.font-weight-bold{font-weight:700}
+.my-3{margin:12px 0}
+.mt-2{margin-top:8px}
+.mt-3{margin-top:12px}
+.mb-0{margin-bottom:0}
+.mb-3{margin-bottom:12px}
+.ml-auto{margin-left:auto}
+.mr-1{margin-right:4px}
+.mr-3{margin-right:12px}
+.pl-3{padding-left:18px}
+.pt-3{padding-top:12px}
+.border-top{border-top:1px solid var(--edge)}
+.text-center{text-align:center}
+.d-flex{display:flex}
+.align-items-center{align-items:center}
+.justify-content-between{justify-content:space-between}
+[hidden]{display:none!important}
+
+/* 面板与标题栏 */
+.card{
+  background:var(--paper);color:var(--ink);
+  border:2px solid var(--panel);border-radius:var(--round);
+  overflow:hidden;box-shadow:0 1px 0 var(--shadow);
+}
+.card-header{
+  padding:8px 14px;color:var(--headline);background:var(--head);
+  box-shadow:inset 0 1px var(--glint);border-bottom:1px solid var(--border);
+  font-weight:700;
+}
+.card-body{padding:12px}
+.card-footer{
+  padding:8px 14px;background:var(--lower);border-top:1px solid var(--edge);
+  color:var(--muted);
+}
+.reference-heading{
+  display:flex;flex-direction:row;align-items:center;gap:12px;
+  margin:0 0 12px;padding:10px 14px;
+}
+.reference-portrait{width:38px;height:38px;flex:none;object-fit:contain}
+.reference-heading-body{flex:1;min-width:0;overflow-wrap:anywhere}
+.reference-title{font-size:20px;font-weight:750;color:var(--headline);margin:0;line-height:1.35}
+.reference-badge{
+  display:inline-block;background:var(--chosen);color:var(--link);
+  border-radius:6px;padding:3px 8px;font-size:13px;font-weight:700;line-height:1.4;
+}
+.badge{
+  display:inline-block;padding:3px 7px;border-radius:5px;
+  font-size:12px;font-weight:700;line-height:1.35;
+}
+.badge-primary{background:#315b98;color:#fff}
+.badge-secondary{background:#765886;color:#fff}
+.tower-tip{
+  background:var(--lower);border:1px solid var(--border);border-radius:9px;
+  padding:9px 12px;color:var(--muted);
+}
+
+/* 两栏布局 */
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:620px){.grid{grid-template-columns:1fr}}
+
+/* 提示条 */
+.alert{
+  padding:8px 12px;border:1px solid transparent;border-radius:8px;font-size:12px;
+}
+.alert-info{color:var(--ink);border-color:var(--border);background:var(--lower)}
+.alert-success{background:var(--chosen);color:var(--success);border-color:var(--green-edge);font-weight:700}
+.alert-danger{background:var(--danger-bg);color:var(--error);border-color:var(--danger-border)}
+.status-slot{min-height:38px}
+
+/* 按钮 */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  font-family:inherit;font-size:14px;font-weight:600;line-height:1.3;
+  padding:7px 12px;border-radius:7px;border:1px solid var(--border);
+  background:var(--button);color:var(--ink);cursor:pointer;
+  box-shadow:inset 0 1px var(--glint),0 1px var(--under),0 2px 3px var(--recess);
+  transition:background .12s,color .12s,transform .08s;
+}
+.btn:hover:not(:disabled){background:var(--chosen);color:var(--link);border-color:var(--green-edge)}
+.btn:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 2px 3px var(--recess)}
+.btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn-primary{
+  background:var(--primary-fill);border-color:var(--primary-edge);
+  color:var(--primary-ink);font-weight:700;
+  box-shadow:inset 0 1px #ffffff99,0 2px var(--under),0 3px 4px var(--recess);
+}
+.btn-primary:hover:not(:disabled){background:var(--action);color:var(--active-ink)}
+.btn-link{
+  border:0;background:none;box-shadow:none;padding:0;color:var(--link);
+  font-weight:600;
+}
+.btn-link:hover:not(:disabled){background:none;color:var(--link);text-decoration:underline}
+.btn-link:disabled{opacity:.5;text-decoration:none}
+.btn svg{width:14px;height:14px;flex:none}
+.feedback-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.feedback-btn{min-height:54px;font-size:14px}
+@media(max-width:575.98px){
+  .feedback-btn{font-size:12px;padding:6px 2px}
+  .combination{font-size:58px!important}
+  .stand-label{font-size:12px}
+  .reference-title{font-size:17px}
+  .reference-portrait{width:32px;height:32px}
+}
+
+/* 女神塔专属 */
+.combination{
+  font:700 76px/1.15 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.14em;margin-left:.14em;font-variant-numeric:tabular-nums;
+  color:var(--link);
+}
+.state-label{min-height:2.8em}
+.scene{
+  background:var(--well)!important;border:1px solid var(--border);
+  border-radius:8px;padding:4px;margin:12px 0;
+}
+.diagram{width:100%;height:auto;display:block}
+.platform{fill:#fff9ee;stroke:#c28b68;stroke-width:3}
+.platform-line{stroke:#e6cbb7;stroke-width:2}
+.person{stroke:#377459;fill:#e0edc9;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.platform-label{font-family:inherit;fill:#6c757d;font-size:15px}
+:root.night .platform{fill:#2b4259;stroke:#c28b68}
+:root.night .platform-line{stroke:#5b768e}
+:root.night .platform-label{fill:#b1c9df}
+.log-guess{font:700 19px Consolas,monospace;letter-spacing:2px;color:var(--headline)}
+.log-list{list-style:none;margin:0;padding:0}
+.log-row{
+  display:flex;align-items:center;padding:8px 14px;
+  border-top:1px solid var(--edge);background:var(--paper);color:var(--ink);
+}
+.log-row:first-child{border-top:0}
+.log-row.current{background:var(--chosen);color:var(--link)}
+.log-row.won .log-feedback{color:var(--success);font-weight:700}
+.log-feedback{font-size:12px;color:var(--muted)}
+.log-feedback svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
+.hint-list{margin:0;padding-left:18px}
+.hint-list li{margin-bottom:8px}
+.hint-list li:last-child{margin-bottom:0}
+.mode-btn{
+  flex:none;width:30px;height:30px;padding:0;border-radius:7px;
+  border:1px solid var(--border);background:var(--button);color:var(--muted);
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+}
+.mode-btn:hover{background:var(--chosen);color:var(--link)}
+.mode-btn svg{width:15px;height:15px}
+.source-note{text-align:center;font-size:11px;color:var(--muted);margin:12px 0 0}
+
+  /* 网页小程序导航 */
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .nav-btn {
+    display:inline-flex; align-items:center; gap:6px; padding:7px 11px;
+    border:1px solid var(--border); border-radius:7px; background:var(--button); color:var(--ink);
+    font-family:inherit; font-size:13px; font-weight:700; text-decoration:none; cursor:pointer;
+    box-shadow:inset 0 1px var(--glint),0 1px var(--under),0 2px 3px var(--recess);
   }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0}
-  body{
-    background:var(--bg); color:var(--txt);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-    min-height:100vh; padding:max(12px,env(safe-area-inset-top)) 16px max(40px,env(safe-area-inset-bottom));
-    -webkit-font-smoothing:antialiased;
+  .nav-btn:hover { background:var(--chosen); color:var(--link); border-color:var(--green-edge); }
+  .nav-btn:active { transform:translateY(1px); }
+  .nav-btn svg { width:15px; height:15px; }
+  .nav-right { display:flex; gap:6px; }
+  .toast {
+    position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translate(-50%,20px);
+    background:var(--headline); color:var(--paper); padding:10px 16px; border-radius:999px;
+    font-size:13px; font-weight:700; box-shadow:0 12px 30px rgba(0,0,0,.25);
+    opacity:0; pointer-events:none; transition:opacity .2s,transform .2s; z-index:99; max-width:90vw; text-align:center;
   }
-  .wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
-  .topbar{
-    display:flex;align-items:center;justify-content:space-between;gap:8px;
-    padding-top:2px;
-  }
-  .nav-btn{
-    display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;
-    border:1px solid var(--line-2);background:var(--panel);color:var(--txt-dim);
-    font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;text-decoration:none;
-    box-shadow:0 2px 8px rgba(24,39,75,.04);
-  }
-  .nav-btn:hover{border-color:var(--accent);color:var(--accent-txt)}
-  .nav-btn svg{width:16px;height:16px}
-  .nav-right{display:flex;gap:8px}
-  .hero{
-    background:linear-gradient(135deg,#ff9b3d 0%,#ff7b18 100%);
-    color:#fff;border-radius:18px;padding:22px 26px;box-shadow:var(--shadow-lg);
-    position:relative;overflow:hidden;
-  }
-  .hero::after{
-    content:"";position:absolute;right:-40px;top:-50px;width:220px;height:220px;
-    border-radius:50%;background:rgba(255,255,255,.13);pointer-events:none;
-  }
-  .badge{
-    display:inline-block;padding:3px 10px;border-radius:999px;
-    background:rgba(255,255,255,.22);font-size:12px;font-weight:700;letter-spacing:.04em;
-  }
-  .hero h1{margin:10px 0 6px;font-size:clamp(21px,3vw,28px);line-height:1.3;letter-spacing:.02em}
-  .hero p{margin:0;font-size:13px;opacity:.94;line-height:1.6}
-  .card{
-    background:var(--panel);border:1px solid var(--line-2);border-radius:16px;
-    box-shadow:var(--shadow);overflow:hidden;
-  }
-  .card-hd{
-    padding:18px 22px 14px;border-bottom:1px solid var(--line);
-    display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  }
-  .card-hd h2{margin:0;font-size:17px;line-height:1.4}
-  .card-hd small{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
-  .round-pill{
-    flex:none;padding:5px 12px;border-radius:999px;background:var(--accent-soft);
-    border:1px solid var(--accent-line);color:var(--accent-txt);font-size:12px;font-weight:800;
-  }
-  .stage{
-    margin:18px 22px;padding:20px 16px;border-radius:14px;
-    background:var(--accent-soft);border:1px solid var(--accent-line);
-    text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;
-  }
-  .stage-label{font-size:12px;color:var(--muted);font-weight:600}
-  .code{
-    font-size:clamp(32px,7vw,44px);font-weight:900;letter-spacing:.12em;
-    color:var(--accent-txt);line-height:1.15;font-variant-numeric:tabular-nums;
-  }
-  .code-sub{font-size:14px;font-weight:700;color:var(--txt-dim);margin-top:-6px}
-  .pads{
-    display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
-    width:100%;max-width:540px;margin-top:4px;
-  }
-  .pad{
-    background:var(--panel);border:1px solid var(--line-2);border-radius:12px;
-    padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;
-    box-shadow:0 2px 8px rgba(24,39,75,.04);
-  }
-  .pad.empty{opacity:.68;background:var(--panel-2)}
-  .pad-name{font-size:12px;font-weight:700;color:var(--muted)}
-  .pad-num{font-size:26px;font-weight:900;color:var(--accent-txt);line-height:1;font-variant-numeric:tabular-nums}
-  .pad.empty .pad-num{color:var(--muted)}
-  .figs{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-height:22px;align-items:center}
-  .fig{width:12px;height:17px;display:block;color:var(--accent)}
-  .pad.empty .fig{color:#9aa6ba}
-  .tip{font-size:12px;color:var(--txt-dim);line-height:1.6;margin:0}
-  .btns{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:2px}
-  .pq-btn{
-    padding:10px 18px;border-radius:10px;border:1px solid var(--line-2);
-    background:var(--panel);color:var(--txt);font-size:14px;font-weight:700;
-    cursor:pointer;transition:transform .12s,border-color .15s,box-shadow .15s,background .15s;
-    font-family:inherit;
-  }
-  .pq-btn:hover{border-color:var(--accent);color:var(--accent-txt);transform:translateY(-1px);box-shadow:0 4px 12px rgba(255,138,30,.14)}
-  .pq-btn:active{transform:translateY(0)}
-  .pq-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(255,138,30,.28)}
-  .pq-btn.primary:hover{background:#f07c12;color:#fff}
-  .pq-btn:focus-visible{outline:3px solid rgba(255,138,30,.35);outline-offset:2px}
-  .done{
-    background:var(--ok-soft);border-color:#b7e8d0;color:var(--ok);
-  }
-  .done .code{color:var(--ok);font-size:clamp(22px,4vw,30px);letter-spacing:.02em}
-  .foot{
-    display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
-    padding:14px 22px 18px;border-top:1px solid var(--line);
-  }
-  .hist{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted)}
-  .chip{
-    padding:3px 9px;border-radius:999px;background:var(--panel-2);
-    border:1px solid var(--line);white-space:nowrap;
-  }
-  .foot-btns{display:flex;gap:8px;flex:none}
-  .btn-sm{
-    padding:6px 13px;border-radius:8px;border:1px solid var(--line-2);
-    background:var(--panel);color:var(--txt);font-size:12px;font-weight:700;
-    cursor:pointer;font-family:inherit;
-  }
-  .btn-sm:hover:not(:disabled){border-color:var(--accent);color:var(--accent-txt)}
-  .btn-sm:disabled{opacity:.45;cursor:not-allowed}
-  details.info{
-    background:var(--panel);border:1px solid var(--line-2);border-radius:14px;
-    box-shadow:var(--shadow);padding:0 20px;
-  }
-  details.info summary{
-    padding:14px 2px;cursor:pointer;font-size:14px;font-weight:700;color:var(--txt);
-    list-style:none;display:flex;align-items:center;justify-content:space-between;
-  }
-  details.info summary::-webkit-details-marker{display:none}
-  details.info summary::after{content:"展开 ▾";font-size:12px;color:var(--muted);font-weight:600}
-  details.info[open] summary::after{content:"收起 ▴"}
-  .info-body{padding:0 2px 16px;font-size:13px;line-height:1.8;color:var(--txt-dim)}
-  .info-body ul{margin:6px 0 0;padding-left:20px}
-  .info-body li{margin:4px 0}
-  .kbd{
-    display:inline-block;padding:1px 6px;border:1px solid var(--line-2);border-bottom-width:2px;
-    border-radius:5px;background:var(--panel-2);font-size:11px;font-weight:700;color:var(--txt);
-    font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
-  }
-  .src{font-size:12px;color:var(--muted);text-align:center;margin-top:2px}
-  .toast{
-    position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
-    background:#1c2333;color:#fff;padding:10px 16px;border-radius:999px;
-    font-size:13px;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,.25);
-    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99;max-width:90vw;text-align:center;
-  }
-  .toast.show{opacity:1;transform:translate(-50%,0)}
-  @media(max-width:520px){
-    body{padding:max(10px,env(safe-area-inset-top)) 10px max(28px,env(safe-area-inset-bottom))}
-    .hero{padding:18px 18px}
-    .card-hd{padding:14px 16px 12px}
-    .stage{margin:14px 12px;padding:16px 10px}
-    .pads{gap:6px}
-    .pad{padding:10px 3px 8px}
-    .pad-num{font-size:22px}
-    .foot{padding:12px 14px 15px}
-    .pq-btn{padding:11px 13px;font-size:13px;flex:1 1 auto}
-  }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
 </style>
 </head>
-<body>
-<div class="wrap">
-  <nav class="topbar" aria-label="页面导航">
-    <a class="nav-btn" href="index.html">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-      返回首页
-    </a>
-    <div class="nav-right">
-      <button type="button" class="nav-btn" data-share>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M8.6 10.5l6.8-4"/></svg>
-        分享
-      </button>
-    </div>
-  </nav>
+<body class="maple">
+<nav class="topbar" aria-label="页面导航">
+  <a class="nav-btn" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    返回首页
+  </a>
+  <div class="nav-right">
+    <button type="button" class="nav-btn" data-share>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M8.6 10.5l6.8-4"/></svg>
+      分享
+    </button>
+  </div>
+</nav>
+<div class="container" data-goddess-tower>
 
-  <header class="hero">
-    <span class="badge">Gone 小助手 · 副本交互助手 · 网页版</span>
-    <h1>女神封印室 · 站位向导</h1>
-    <p>天空之城 PQ · 5 人左 / 中 / 右踏板站位决策树。按建议站位后与 NPC 对话，点一下提示结果，立刻给出下一轮站位。</p>
+  <header class="card reference-heading">
+    <img class="reference-portrait maple-pixel" alt=""
+      src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAfCAYAAACGVs+MAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAANZSURBVFhHrVeBkeMgDEwLacEtpAW34BZowS3QgltwC7RAC7TgFvSzEgsysfOf+9OMBs4B7bKSse7x+HeTG/99E5Gn/3uaJkn7LCJZ/Ti25r9GxoOKyIvzZVlk314NeA0P9S0+Je2T5LRckfmZichcx4Axxig5BSVA8H2bmsf1qY45FMo5/D8REYkikjDiTwSk/LGeHiMUyOnVvORF18EHRf5ukB+y4+QVXFJKkhO4FMl5bQRwWoL2dEySs5E4yqokSlnfSIy1dWlIA/D3fW+5R559DVBif3qmAgSoGkhgH0n42rq0oQbkKBDDgElikNURmZUISKsSdY8nwdq6tIu3QIOUjDRk2ePUXsOBhG4hkU8kkNZh30czYH0Ddg1GEo7AGLABawr0rdillE1ribVVaw35/VgTGggFFoK5kkCea3GlPVyqAWA9sdZBdCkEiUsFb003zzNekqMRAQl7lr4iUTKU+AGBDngoKMFVyzDdBTyRwJiTvSFfkzgToB2yRVw8QXNcA45BlYS/yjkf144bvZ1OfyZhREACjvlFrBMwr3XWUVt03nMyDWyV7M1SQGI3taD78Y1AMYNAyeubChrmYjOfaXDI3QE7sE+DU+AtFkngTiAZR8CCeVCzJDnHEziBYJgTnCMcKRtInAmsSOm5DhqJLnWXFpWO5yCCea8FU8D/BnD7YC3tMPiIKYEVPcSs342jFy4J0DoRnh6/IzhTYSRMDcxJguRAgv0Bcq59Az7jtX8AOO6GMVVVeubY5HeL2kktJaldTKM6IIB+Aa5qVCIA1qalRH0+EqA16YYFLSUgCUBcLAQlCUtPVwFOMnAogFTcgd9ZSw1U2fegI7zfEbjx2M8cpgLAtHd8tbpwtfGVNQIA54i73X6T2j3ZpWRrjQTA9fT91D8B7zXBE4JA/W3BeBzoFc5rQMC9kl8Dwxo43wpWP57VoE90zzy1qpDQgNica8bAo43smrQdEI0ic5wE/6ys6xpSSvGw46uV2sZl/fQ2Auiw4NMnMk0q5ps3G4nwTqi+4l8HeimloJG1b74nfrqeNV0fSXSrctZTuyDblccYcx3f1BtSBiVuCcA82HjiW1+WBUTQ9YYYI+bjfvjHFHjDIiymM4fe0cKPz5jnKYTgc05/sz8XdZA86Cj7YwAAAABJRU5ErkJggg==">
+    <div class="reference-heading-body">
+      <h1 class="reference-title">女神封印室站位向导</h1>
+      <small class="text-muted d-block">天空之城 · 女神塔 · 封印之室</small>
+    </div>
+    <span class="reference-badge">5 人版</span>
+    <button type="button" class="mode-btn" id="modeBtn" title="切换明暗模式" aria-label="切换明暗模式"></button>
   </header>
 
-  <main class="card">
-    <div class="card-hd">
-      <div>
-        <h2>交互站位向导</h2>
-        <small>尽量少跑动 · 点一下立刻给下一轮 · 进度自动保存</small>
-      </div>
-      <span class="round-pill" id="roundPill">第 1 轮</span>
-    </div>
-    <div id="stage"></div>
-    <div class="foot">
-      <div class="hist" id="hist"></div>
-      <div class="foot-btns">
-        <button type="button" class="btn-sm" id="undoBtn">撤销</button>
-        <button type="button" class="btn-sm" id="resetBtn">重置</button>
-      </div>
-    </div>
-  </main>
+  <p class="small text-muted my-3 tower-tip">5 人按图站位，队长对话后选择 0 或 1，获取下一组组合。同一轮答案固定，最多 7 次机会。</p>
 
-  <details class="info">
-    <summary>使用说明 / 解题原理</summary>
-    <div class="info-body">
-      <ul>
-        <li><b>玩法：</b>队伍共 5 人，按「左 - 中 - 右」三个踏板的建议人数站好，由队长与 NPC 对话，NPC 会回答有几个踏板站对了（只会是 0、1 或 3 个）。</li>
-        <li><b>操作：</b>点击对应答案按钮即可跳到下一轮建议站位；选错可点「撤销」回退，或「重置」从 5-0-0 重新开始。</li>
-        <li><b>原理：</b>内置原站完整的 21 节点最优决策树（<code>orbisTree</code>），每轮按 NPC 反馈沿树跳转，通常 3～5 轮、最多 7 轮即可锁定 3 个踏板全部正确的站位并开箱。</li>
-        <li><b>快捷键：</b><span class="kbd">0</span> <span class="kbd">1</span> <span class="kbd">3</span> 选择当前可用答案，<span class="kbd">Backspace</span> 撤销，<span class="kbd">R</span> 重置（电脑端可用）。进度会自动保存在本机浏览器，刷新不丢失。</li>
-        <li><b>来源：</b>解析自 goxzs.com「实用工具 → 副本交互助手 → 女神封印室（天空 PQ）交互站位向导」，本页为网页版复刻，无需登录，首次打开后可离线使用。</li>
-      </ul>
-    </div>
-  </details>
+  <div class="grid">
+    <section aria-label="当前站位与反馈">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span id="stepBadge" class="badge badge-primary">第 1 次尝试</span>
+          <span class="small text-muted">剩余 <b id="remaining">7</b> 次机会</span>
+        </div>
+        <div class="card-body">
+          <div class="text-center" aria-live="polite" aria-atomic="true">
+            <div class="state-label small text-muted" id="stateLabel">本次推荐站位</div>
+            <div class="combination text-primary" id="combination">500</div>
+            <div class="stand-label text-muted mt-2" id="standLabel">左边 5 人 ｜ 中间 0 人 ｜ 右边 0 人</div>
+          </div>
 
-  <div class="src">女神封印室站位向导 · 网页小程序版</div>
+          <div class="scene" aria-hidden="true">
+            <svg class="diagram" viewBox="0 0 660 230" focusable="false">
+              <g id="people"></g>
+              <rect class="platform" x="30" y="166" width="170" height="20" rx="4"/><path class="platform-line" d="M39 175H191"/>
+              <rect class="platform" x="245" y="97" width="170" height="20" rx="4"/><path class="platform-line" d="M254 106H406"/>
+              <rect class="platform" x="460" y="166" width="170" height="20" rx="4"/><path class="platform-line" d="M469 175H621"/>
+              <text class="platform-label" x="115" y="220" text-anchor="middle">左踏板</text>
+              <text class="platform-label" x="330" y="151" text-anchor="middle">中踏板</text>
+              <text class="platform-label" x="545" y="220" text-anchor="middle">右踏板</text>
+            </svg>
+          </div>
+
+          <div class="status-slot mb-3" aria-live="polite" aria-atomic="true">
+            <div id="standingHint" class="alert alert-info mb-0">5 名队员全部站好后，由队长与 NPC 对话。</div>
+            <div id="success" class="alert alert-success mb-0" hidden>封印已解除！去地图上方打破箱子，领取女神像碎片吧。</div>
+            <div id="notice" class="alert alert-danger mb-0" role="alert" hidden>结果有冲突，请核对站位和 NPC 提示。本次操作未保存。</div>
+          </div>
+
+          <div class="small font-weight-bold mb-3" id="feedbackLabel">NPC 提示有几个踏板正确？</div>
+          <div class="feedback-row" role="group" aria-labelledby="feedbackLabel">
+            <button class="btn btn-outline-primary feedback-btn" id="zero" type="button" aria-label="NPC 反馈：0 个踏板正确"><strong class="mr-1">0</strong>个正确</button>
+            <button class="btn btn-outline-primary feedback-btn" id="one" type="button" aria-label="NPC 反馈：1 个踏板正确"><strong class="mr-1">1</strong>个正确</button>
+            <button class="btn btn-primary feedback-btn" id="win" type="button">✓ 已通关</button>
+          </div>
+          <div class="border-top pt-3 mt-3">
+            <button class="btn btn-link btn-sm" id="undo" type="button" disabled>↶ 撤销上一步</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="mt-3">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between"><span>本轮记录</span><span class="small text-muted" id="historyCount">0 次已提交</span></div>
+        <ol class="log-list" id="history"></ol>
+        <div class="card-footer small text-muted" id="saveHint">进度自动保存在当前浏览器</div>
+      </div>
+      <div class="card mt-3">
+        <div class="card-header">使用提示</div>
+        <div class="card-body small">
+          <ol class="hint-list">
+            <li>数字依次表示左、中、右踏板人数。</li>
+            <li>通关后点击“已通关”，再点同一按钮开始新一轮。</li>
+            <li>站位与反馈无误时，最多 6 次可解。</li>
+          </ol>
+          <p class="mb-0 mt-3 text-muted">误点可撤销，仅修正网页记录，不恢复游戏机会。</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <p class="source-note">网页小程序版 · 界面参照「女神塔500速通助手」· 决策树经全部 21 种组合校验</p>
 </div>
+
+<script>
+(function(){
+  'use strict';
+  // 与「女神塔500速通助手」一致的已验证路线（覆盖全部 21 种左+中+右=5 的组合）
+  const ROUTES = {
+    '500': {0:'311', 1:'410'}, '311': {0:'122', 1:'221'},
+    '122': {1:'032'}, '032': {1:'023'}, '221': {0:'113', 1:'131'},
+    '113': {1:'014'}, '131': {0:'212', 1:'041'},
+    '410': {0:'302', 1:'320'}, '302': {1:'203'}, '203': {1:'104'},
+    '104': {1:'005'}, '320': {0:'401', 1:'230'}, '230': {1:'140'}, '140': {1:'050'}
+  };
+  const ANSWERS = [];
+  for(let left=0; left<=5; left++) for(let mid=0; mid<=5-left; mid++) ANSWERS.push(`${left}${mid}${5-left-mid}`);
+  const STORAGE_KEY = 'goddess-tower-five';
+  const THEME_KEY = 'goddess-tower-theme';
+
+  function matches(a,b){ return [...a].reduce((sum,v,i)=>sum+(v===b[i]?1:0),0); }
+  function derive(entries){
+    let guess='500', candidates=ANSWERS.slice(), won=false;
+    if(!Array.isArray(entries) || entries.length>7) throw new Error('无效记录');
+    for(const entry of entries){
+      if(won || !entry || entry.guess!==guess || ![0,1,3].includes(entry.feedback)) throw new Error('无效记录');
+      candidates = candidates.filter(answer => matches(answer,guess)===entry.feedback);
+      if(!candidates.length) throw new Error('反馈与此前记录不一致。请检查是否误点，或队员是否按推荐位置站好。');
+      if(entry.feedback===3){ won=true; }
+      else{
+        const next = ROUTES[guess] && ROUTES[guess][entry.feedback];
+        if(!next) throw new Error('反馈与路线不一致，请核对站位与此前记录。');
+        guess = next;
+      }
+    }
+    return {guess, candidates, won};
+  }
+
+  const root = document.querySelector('[data-goddess-tower]');
+  const el = id => document.getElementById(id);
+  let history = [], storageAvailable = true;
+  function persist(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(history)); storageAvailable=true; }
+    catch(_){ storageAvailable=false; }
+  }
+  function showNotice(message){
+    el('notice').textContent = message; el('notice').hidden=false;
+    el('standingHint').hidden=true; el('success').hidden=true;
+  }
+  const ICON = {
+    check:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm3.78 5.28-4.5 4.5a.75.75 0 0 1-1.06 0l-2-2a.75.75 0 1 1 1.06-1.06L7 9.44l3.97-3.97a.75.75 0 0 1 1.06 1.06Z"/></svg>',
+    undo:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.5 3a.75.75 0 0 1 .75.75v1.56a5.5 5.5 0 1 1-1.2 4.07.75.75 0 0 1 1.48.24 4 4 0 1 0 .72-2.37H7.5a.75.75 0 0 1 0 1.5H3.5a.75.75 0 0 1-.75-.75V3.75A.75.75 0 0 1 3.5 3Z"/></svg>',
+    redo:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M12.5 3a.75.75 0 0 0-.75.75v1.56a5.5 5.5 0 1 0 1.2 4.07.75.75 0 0 0-1.48.24 4 4 0 1 1-.72-2.37H8.5a.75.75 0 0 0 0 1.5H12.5a.75.75 0 0 0 .75-.75V3.75A.75.75 0 0 0 12.5 3Z"/></svg>',
+    half:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5v11A5.5 5.5 0 0 1 8 2.5Z"/></svg>'
+  };
+  function drawPeople(guess){
+    const tops=[166,97,166], centers=[115,330,545];
+    const frag=document.createDocumentFragment();
+    [...guess].forEach((value,index)=>{
+      const n=Number(value), bottom=Math.min(n,3), upper=Math.max(0,n-3);
+      for(let j=0;j<n;j++){
+        const row=j<bottom?0:1;
+        const size=row===0?bottom:upper;
+        const slot=row===0?j:j-bottom;
+        const x=centers[index]+(slot-(size-1)/2)*40;
+        const y=tops[index]-4-row*43;
+        const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+        g.setAttribute('class','person');
+        g.setAttribute('transform',`translate(${x} ${y})`);
+        const head=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        head.setAttribute('cy','-29'); head.setAttribute('r','9');
+        const body=document.createElementNS('http://www.w3.org/2000/svg','path');
+        body.setAttribute('d','M-11-1v-8a11 11 0 0 1 22 0v8Z');
+        g.append(head,body); frag.append(g);
+      }
+    });
+    el('people').replaceChildren(frag);
+  }
+  function historyRow(guess,label,index,current,won){
+    const row=document.createElement('li');
+    row.className='log-row'+(current?' current':'')+(won?' won':'');
+    const num=document.createElement('span'); num.className='badge badge-secondary mr-3'; num.textContent=index+1;
+    const combo=document.createElement('span'); combo.className='log-guess'; combo.textContent=guess;
+    const fb=document.createElement('span'); fb.className='log-feedback ml-auto';
+    fb.innerHTML=(won?ICON.check:'')+label;
+    row.append(num,combo,fb);
+    return row;
+  }
+  function render(){
+    const {guess,candidates,won}=derive(history), count=history.length;
+    el('combination').textContent=guess;
+    el('standLabel').textContent=`左边 ${guess[0]} 人 ｜ 中间 ${guess[1]} 人 ｜ 右边 ${guess[2]} 人`;
+    el('stepBadge').textContent=won?'本轮已通关':`第 ${count+1} 次尝试`;
+    el('remaining').textContent=7-count;
+    el('stateLabel').textContent=won?'通关站位':candidates.length===1?'答案已确定 · 站好后对话通关':'本次推荐站位';
+    const hasNotice=!el('notice').hidden;
+    el('standingHint').hidden=won||hasNotice;
+    el('success').hidden=!won||hasNotice;
+    el('zero').disabled=el('one').disabled=won||count>=7;
+    el('win').innerHTML=(won?ICON.redo+' 重新开始':ICON.check+' 已通关');
+    el('feedbackLabel').textContent=won?'本轮已完成，开始下一轮吧':'NPC 提示有几个踏板正确？';
+    el('undo').innerHTML=ICON.undo+' 撤销上一步';
+    el('undo').disabled=!count;
+    el('historyCount').textContent=`${count} 次已提交`;
+    el('saveHint').textContent=storageAvailable?'进度自动保存在当前浏览器':'当前浏览器无法保存进度，请勿刷新页面';
+    const rows=history.map(({guess,feedback},i)=>historyRow(guess,feedback===3?'已通关':feedback+' 个正确',i,false,feedback===3));
+    if(!won) rows.push(historyRow(guess,'等待反馈',count,true));
+    el('history').replaceChildren(...rows);
+    drawPeople(guess);
+  }
+  function update(){ el('notice').hidden=true; persist(); render(); }
+  function submit(feedback){
+    const {won}=derive(history);
+    if(won||history.length>=7) return;
+    const next=history.concat({guess:derive(history).guess,feedback});
+    try{ derive(next); }catch(_){ showNotice('结果有冲突，请核对站位和 NPC 提示。本次操作未保存。'); return; }
+    history=next; update();
+  }
+  let nextActionAt=0;
+  function preventRapidClicks(action){
+    return event=>{
+      const now=performance.now();
+      if(event.detail>1||now<nextActionAt) return;
+      nextActionAt=now+500; action();
+    };
+  }
+  el('zero').addEventListener('click',preventRapidClicks(()=>submit(0)));
+  el('one').addEventListener('click',preventRapidClicks(()=>submit(1)));
+  el('win').addEventListener('click',preventRapidClicks(()=>{
+    if(!derive(history).won) return submit(3);
+    history=[]; update();
+  }));
+  el('undo').addEventListener('click',()=>{ history.pop(); update(); });
+  document.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey) return;
+    if(e.key==='Backspace'){ e.preventDefault(); if(history.length){ history.pop(); update(); } return; }
+    if(['0','1','3'].includes(e.key)){ e.preventDefault(); submit(Number(e.key)); }
+  });
+
+  // 明暗模式（跟随系统，可手动切换并记忆）
+  const media=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');
+  let theme=null;
+  try{ theme=localStorage.getItem(THEME_KEY); }catch(_){}
+  function applyTheme(t){
+    document.documentElement.classList.toggle('night',t==='night');
+    el('modeBtn').innerHTML=ICON.half;
+    el('modeBtn').title=t==='night'?'切换为浅色':'切换为深色';
+  }
+  applyTheme(theme||(media&&media.matches?'night':'light'));
+  el('modeBtn').addEventListener('click',()=>{
+    theme=document.documentElement.classList.contains('night')?'light':'night';
+    try{ localStorage.setItem(THEME_KEY,theme); }catch(_){}
+    applyTheme(theme);
+  });
+
+  try{
+    const saved=localStorage.getItem(STORAGE_KEY);
+    if(saved!==null){
+      try{ const p=JSON.parse(saved); derive(p); history=p.map(({guess,feedback})=>({guess,feedback})); }
+      catch(_){ showNotice('保存的记录无效，已回到初始站位 500。'); }
+    }
+  }catch(_){ storageAvailable=false; }
+  render();
+})();
+</script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
-<script>
-/* 原站 assets/db/calc_tables.js → window.CALC_TABLES.orbisTree（21 节点完整决策树） */
-const ORBIS_TREE = {
-  "500": {"pos":"5-0-0（左5 中0 右0）","next":{"0":"311","1":"410","3":"DONE"}},
-  "410": {"pos":"4-1-0（左4 中1 右0）","next":{"0":"401","1":"320","3":"DONE"}},
-  "401": {"pos":"4-0-1（左4 中0 右1）","next":{"3":"DONE"}},
-  "320": {"pos":"3-2-0（左3 中2 右0）","next":{"0":"302","1":"230","3":"DONE"}},
-  "302": {"pos":"3-0-2（左3 中0 右2）","next":{"1":"203","3":"DONE"}},
-  "203": {"pos":"2-0-3（左2 中0 右3）","next":{"1":"104","3":"DONE"}},
-  "104": {"pos":"1-0-4（左1 中0 右4）","next":{"1":"005","3":"DONE"}},
-  "005": {"pos":"0-0-5（左0 中0 右5）","next":{"3":"DONE"}},
-  "230": {"pos":"2-3-0（左2 中3 右0）","next":{"1":"140","3":"DONE"}},
-  "140": {"pos":"1-4-0（左1 中4 右0）","next":{"1":"050","3":"DONE"}},
-  "050": {"pos":"0-5-0（左0 中5 右0）","next":{"3":"DONE"}},
-  "311": {"pos":"3-1-1（左3 中1 右1）","next":{"0":"122","1":"221","3":"DONE"}},
-  "221": {"pos":"2-2-1（左2 中2 右1）","next":{"0":"212","1":"131","3":"DONE"}},
-  "212": {"pos":"2-1-2（左2 中1 右2）","next":{"3":"DONE"}},
-  "131": {"pos":"1-3-1（左1 中3 右1）","next":{"0":"113","1":"041","3":"DONE"}},
-  "041": {"pos":"0-4-1（左0 中4 右1）","next":{"3":"DONE"}},
-  "113": {"pos":"1-1-3（左1 中1 右3）","next":{"1":"014","3":"DONE"}},
-  "014": {"pos":"0-1-4（左0 中1 右4）","next":{"3":"DONE"}},
-  "122": {"pos":"1-2-2（左1 中2 右2）","next":{"1":"032","3":"DONE"}},
-  "032": {"pos":"0-3-2（左0 中3 右2）","next":{"1":"023","3":"DONE"}},
-  "023": {"pos":"0-2-3（左0 中2 右3）","next":{"3":"DONE"}}
-};
-
-const STORE_KEY = "goxzs_orbis_guide_v1";
-const FIG_SVG = '<svg class="fig" viewBox="0 0 12 17" aria-hidden="true"><circle cx="6" cy="3.2" r="2.6" fill="currentColor"/><path d="M2 7.2c0-1.2 1.8-2 4-2s4 .8 4 2v2.2H9.4V15H8.1v-4.2H3.9V15H2.6V9.4H2z" fill="currentColor"/></svg>';
-
-let state = loadState();
-
-function loadState(){
-  try{
-    const raw = localStorage.getItem(STORE_KEY);
-    if(raw){
-      const s = JSON.parse(raw);
-      if(s && typeof s.code === "string" && Array.isArray(s.hist) && (s.code === "DONE" || ORBIS_TREE[s.code])) return s;
-    }
-  }catch(e){}
-  return {code:"500", hist:[]};
-}
-function saveState(){
-  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
-}
-function esc(s){
-  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function padHtml(name, count){
-  const figs = FIG_SVG.repeat(count);
-  return '<div class="pad' + (count === 0 ? ' empty' : '') + '">' +
-    '<span class="pad-name">' + name + '</span>' +
-    '<span class="pad-num">' + count + '</span>' +
-    '<div class="figs">' + figs + '</div></div>';
-}
-function render(){
-  const stage = document.getElementById("stage");
-  const hist = document.getElementById("hist");
-  const roundPill = document.getElementById("roundPill");
-  const undoBtn = document.getElementById("undoBtn");
-
-  const done = state.code === "DONE";
-  roundPill.textContent = done ? "已通关" : "第 " + (state.hist.length + 1) + " 轮";
-  undoBtn.disabled = state.hist.length === 0;
-
-  if(done){
-    const last = state.hist[state.hist.length - 1];
-    const finalPos = last && ORBIS_TREE[last.code] ? ORBIS_TREE[last.code].pos : "";
-    stage.innerHTML =
-      '<div class="stage done">' +
-        '<div class="code">🎉 封印室通关！</div>' +
-        '<p class="tip">3 个平台人数全部正确，可以开箱啦！' + (finalPos ? '（最终站位：' + esc(finalPos) + '）' : '') + '</p>' +
-        '<div class="btns"><button type="button" class="pq-btn primary" data-orbis-reset="1">再来一局</button></div>' +
-      '</div>';
-  }else{
-    const node = ORBIS_TREE[state.code] || ORBIS_TREE["500"];
-    const parts = String(node.pos || "").split("（");
-    const main = parts[0] || node.pos;
-    const sub = parts[1] ? parts[1].replace(/）$/, "") : "";
-    const nums = main.split("-").map(Number);
-    const btns = Object.keys(node.next).map(k =>
-      '<button type="button" class="pq-btn' + (k === "3" ? ' primary' : '') +
-      '" data-orbis-ans="' + k + '">' +
-      (k === "3" ? "3 个正确（通关！）" : "NPC 提示 " + k + " 个正确") +
-      '</button>'
-    ).join("");
-    stage.innerHTML =
-      '<div class="stage">' +
-        '<span class="stage-label">第 ' + (state.hist.length + 1) + ' 轮建议站位（左 - 中 - 右）</span>' +
-        '<div class="code">' + esc(main) + '</div>' +
-        (sub ? '<div class="code-sub">' + esc(sub) + '</div>' : '') +
-        '<div class="pads">' +
-          padHtml("左踏板", nums[0] || 0) +
-          padHtml("中踏板", nums[1] || 0) +
-          padHtml("右踏板", nums[2] || 0) +
-        '</div>' +
-        '<p class="tip">5 人按上图站位后由队长与 NPC 对话，点击 NPC 回答的「正确踏板数」</p>' +
-        '<div class="btns">' + btns + '</div>' +
-      '</div>';
-  }
-
-  hist.innerHTML = state.hist.length
-    ? state.hist.map((h, idx) => '<span class="chip">#' + (idx + 1) + ' ' + esc(h.code) + ' → ' + esc(h.ans) + '对</span>').join("")
-    : '<span>按建议站位后对话 NPC，点击上方结果即可</span>';
-}
-
-function answer(ans){
-  if(state.code === "DONE") return;
-  const node = ORBIS_TREE[state.code];
-  if(!node || !node.next[ans]) return;
-  state.hist.push({code:state.code, ans:ans});
-  state.code = node.next[ans];
-  saveState(); render();
-}
-function undo(){
-  const last = state.hist.pop();
-  if(last) state.code = last.code;
-  saveState(); render();
-}
-function reset(){
-  state = {code:"500", hist:[]};
-  saveState(); render();
-}
-
-document.addEventListener("click", e => {
-  const ans = e.target.closest("[data-orbis-ans]");
-  if(ans){ answer(ans.dataset.orbisAns); return; }
-  if(e.target.closest("[data-orbis-undo]")){ undo(); return; }
-  if(e.target.closest("[data-orbis-reset]")){ reset(); }
-});
-document.getElementById("undoBtn").addEventListener("click", undo);
-document.getElementById("resetBtn").addEventListener("click", reset);
-document.addEventListener("keydown", e => {
-  if(e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase();
-  if(k === "backspace"){ e.preventDefault(); undo(); return; }
-  if(k === "r"){ e.preventDefault(); reset(); return; }
-  if(state.code !== "DONE" && ORBIS_TREE[state.code] && ORBIS_TREE[state.code].next[k]){
-    e.preventDefault(); answer(k);
-  }
-});
-
-render();
-</script>
 </body>
 </html>
